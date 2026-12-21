@@ -77,6 +77,27 @@ nav .current:after {content:"";position:absolute;background:var(--accent);bottom
 .seat,.stake,.pot,.community,.hole,.backs,.dealer {position:absolute;transform:translate(-50%,-50%);left:50%}
 .seat {left:var(--px);top:var(--py);width:calc(var(--seat)*2.76);height:calc(var(--seat)*1.27);padding:calc(var(--seat)*.11);display:flex;align-items:center;gap:calc(var(--seat)*.19);border-radius:calc(var(--seat)*.7);background:#fff; border:1px solid #1c28251a;box-shadow:0 4px 12px #16281d1f,0 1px 3px #14231d18; color:#151e20;z-index:2}
 .seat .avatar {width:var(--seat)}
+.arena button.seat:enabled:active {transform:translate(-50%,-50%) scale(.98)}
+button.seat {width:max(calc(var(--seat)*2.76),calc(var(--seat)*1.42 + 65px))}
+button.seat:hover:not(.turn):not(.won) {border-color:#66a990}
+.seat-copy b {display:flex;align-items:baseline;gap:4px}
+.seat-style {font-size:clamp(11px,calc(var(--seat)*.25),13px);font-weight:500;letter-spacing:0}
+.station {color:#236594}
+.tag {color:#915015}
+.lag {color:#ba3c3a}
+.nit {color:#715099}
+.balanced {color:#087951}
+.seat.folded .seat-style {color:var(--muted)}
+.opponent-line {display:flex;align-items:center;gap:14px;padding:12px;border-bottom:1px solid var(--line)}
+.opponent-line.selected {background:#edf7f1;border-radius:10px;border-color:transparent}
+.opponent-line .avatar {width:44px}
+.opponent-name {display:flex;align-items:baseline;gap:10px}
+.opponent-name span {font-weight:600;font-size:14px}
+.opponent-name small {color:var(--muted);margin-left:auto;font-weight:600}
+.inside .opponent-line p:last-child {margin-top:4px;font-size:13px;line-height:1.55}
+.opponent-line + .setting {margin-top:8px;font-size:14px}
+.inside p.opponent-note {font-size:13px;line-height:1.6;color:var(--muted)}
+.event .pos small {margin-left:6px;font-size:12px;font-weight:500;white-space:nowrap}
 .seat-copy {display:flex;flex-direction:column;line-height:1.4;flex:1;white-space:nowrap;text-align:left;font-size:clamp(12px,calc(var(--seat)*.28),16px);font-weight:600}
 .stack {font-size:clamp(11px,calc(var(--seat)*.257),15px);font-weight:500;color:var(--body)}
 .folded {background:#f6f8f7;color:#596362}
@@ -683,6 +704,14 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .stage { height: clamp(250px, min(84vw, calc(100svh - 406px - env(safe-area-inset-top, 0px))), 416px) }
   .stage .world { --card: min(10.8cqw, 12.2cqh) }
   .arena .seat { --seat: clamp(24px, min(7.5cqw, 9.5cqh), 38px); width: max(85px, calc(var(--seat)*2.8)); min-height: 38px }
+  .arena button.seat { width: calc(var(--seat) + 67px); gap: 4px }
+  .arena button.seat .seat-copy b { font-size: 11px; gap: 3px }
+  .seat-style { font-size: 10px }
+  .opponent-line { padding: 10px 6px; gap: 10px }
+  .opponent-line .avatar { width: 36px }
+  .opponent-line + .setting { font-size: 13px }
+  .event { gap: 8px }
+  .event .pos small { margin-left: 4px; font-size: 11px }
   .arena .seat.s3 { width: max(90px, calc(var(--seat)*2.9)) }
   .arena .seat.hero { --seat: clamp(28px, min(8.5cqw, 10.3cqh), 42px); width: max(100px, calc(var(--seat)*3.1)); min-height: 40px }
   .arena .seat-copy { font-size: 12px; line-height: 1.25 }
@@ -2380,82 +2409,161 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
 </script>
   <script>
-// Simulated pool tendencies. Keep deviations outside Trainer.advise so the
-// learner always receives the same baseline for the same information set.
+// Seat-specific opponents. No change to Trainer.advise, the player's grading
+// or the deal. The only private cards consulted here belong to the actor.
 (() => {
   'use strict';
+  const profiles = [
+    {id:'station',name:'米娅',style:'跟注站',note:'喜欢便宜看翻牌。拿到一对或听牌时常跟小注，很少主动诈唬。'},
+    {id:'tag',name:'老乔',style:'紧凶',note:'起手牌挑得严，入池后更常主动加注。翻后会用强牌和好听牌施压。'},
+    {id:'lag',name:'凯文',style:'松凶',note:'入池范围宽，常抢盲或再加注。对手过牌后敢下注，也会用听牌半诈唬。'},
+    {id:'nit',name:'安娜',style:'紧弱',note:'常放弃边缘起手牌。翻后倾向过牌控池，面对大注容易弃掉中等牌力。'},
+    {id:'balanced',name:'阿杰',style:'均衡',note:'按照训练模型的行动频率随机选择，在相同局面下也可能做出不同决策。'}
+  ].map(Object.freeze);
+  // The dealer and positions move each hand. The five seats around the hero
+  // stay fixed, even if the hero changes their portrait or reloads the page.
+  const seat = (pos,hero) => (Trainer.seats.indexOf(pos)-Trainer.seats.indexOf(hero)+6)%6;
+  const profile = (pos,hero) => profiles[seat(pos,hero)-1];
+  const intensity = [1,0.72,0.46];
 
-  function preflop(s, actor, legal) {
-    const raises = s.history.filter(h => h.type === 'raise');
-    const high = actor.bet + legal.call;
-    if (!legal.call || raises.length > 1 || high > 3.5 || actor.stack < 25) return;
+  function preflop(s, actor, l, advice, id) {
+    const raises = s.history.filter(h => h.type === 'raise').length;
+    const high = actor.bet + l.call;
+    if (raises > 1 || high > 3.5 || actor.stack < 25 || actor.last != null) return;
     const hand = Preflop.key(actor.cards);
     const rank = r => '23456789TJQKA'.indexOf(r) + 2;
     const hi = rank(hand[0]), lo = rank(hand[1]);
-    // Only small pairs, suited draws and broadways at low prices. Do not
-    // convert premium opens, value 3-bets or responses to re-raises into calls.
-    const pair = hi === lo;
-    if ((pair && hi >= 9) || (hi === 14 && lo >= 10) || (hi === 13 && lo >= 12)) return;
-    const suited = hand[2] === 's';
-    const playable = pair || lo >= 10 || (suited &&
-      (hi === 14 || (hi >= 11 && lo >= 7) || (hi - lo <= 2 && lo >= 4)));
-    if (!playable) return;
-    return {type:'call', rate:raises.length ? 0.30 : 0.21};
+    const pair = hi === lo, suited = hand[2] === 's', gap = hi-lo;
+    if ((pair && hi >= 9) || (hi === 14 && lo >= 10) || (hi === 13 && lo === 12)) return;
+    const playable = pair || lo >= 10 || (suited && (hi === 14 ||
+      (hi >= 11 && lo >= 7) || (gap <= 2 && lo >= 4)));
+    const fringe = hi === 14 || (hi >= 12 && lo >= 8) ||
+      (suited && (hi >= 11 || gap <= 3)) || (gap === 1 && lo >= 6);
+    const blind = actor.pos === 'BB' || actor.pos === 'SB';
+    const early = actor.pos === 'UTG' || actor.pos === 'HJ';
+    const calls = s.history.filter(h => h.type === 'call').length;
+    const opening = !raises && !calls;
+    const passive = rate => ({type:l.canCheck?'check':'call',rate});
+    const giveUp = rate => ({type:l.canCheck?'check':'fold',rate});
+    const raise = rate => {
+      if (!l.canRaise) return;
+      // Prefer the chart size. For extra opens and light 3-bets, use the
+      // same position-specific sizing rules, avoiding short-stack commitments.
+      const chart = advice.actions.find(a=>a.type==='raise' && a.freq);
+      const target = chart?.to ?? (opening ? Preflop.size(actor.pos) :
+        raises ? Math.round(high*((blind?4:3)+calls)*2)/2 : (blind?4:3)+calls);
+      if (target < l.min || target > Math.min(16,Poker.effective(s)*0.45)) return;
+      return {type:'raise',to:target,rate};
+    };
+
+    if (id === 'station') {
+      if (playable) return passive(raises ? .64 : .59);
+      if (fringe) return passive(raises ? .29 : .36);
+    }
+    if (id === 'nit') {
+      if (!playable) return giveUp(.76);
+      if (pair && hi >= 7) return raises ? passive(.34) : passive(.21);
+      return giveUp(raises ? .61 : .43);
+    }
+    if (id === 'tag') {
+      if (!playable) return giveUp(.44);
+      const solid = (pair && hi >= 7) || (suited && (hi === 14 || lo >= 10));
+      if (solid && (!raises || !calls)) return raise(raises ? .24 : .48);
+      return giveUp(raises ? .34 : .19);
+    }
+    if (id === 'lag') {
+      if (playable) return raise(raises ? (calls ? .18 : .29) : .68);
+      if (fringe) {
+        if (raises && !suited) return passive(.14);
+        return raise(raises ? .105 : early ? .24 : .44);
+      }
+    }
   }
 
-  function postflop(s, actor, legal, advice) {
-    const eq = advice.equity, cost = legal.call;
-    if (!Number.isFinite(eq) || eq > 0.64 ||
+  function postflop(s, actor, l, advice, id) {
+    const cost = l.call, eq = advice.equity;
+    const price = cost / (s.pot - cost);
+    if (price > 1 || cost > 10 ||
         s.history.some(h => h.street === s.street && h.type === 'raise')) return;
+    const headsUp = s.players.filter(p=>!p.folded).length===2;
     const info = Trainer.handInfo(actor.cards, s.board);
-    if (info.cat >= 2 || info.top || info.over) return;
-    const bet = cost / (s.pot - cost);
-    if (bet > 1 || cost > 10) return;
-    const odds = cost / (s.pot + cost);
-    const margin = eq - odds;
-    const live = s.players.filter(p => !p.folded).length;
+    const strong = info.cat >= 2 || info.top || info.over;
+    const draw = Boolean(info.draw);
+    const made = info.cat === 1 && !info.weak;
+    const push = advice.actions.find(a=>a.type===l.type);
+    const aggression = rate => {
+      if (!l.canRaise || !push || push.to < l.min ||
+          push.to > Math.min(Poker.effective(s)*.55,actor.bet+28)) return;
+      return {type:push.type,to:push.to,rate};
+    };
+    // Fixed river drills keep the solver's tree and all pure decisions.
+    if (!Number.isFinite(eq)) {
+      if (advice.actions.filter(a=>a.freq>0).length < 2) return;
+      if (id === 'lag' || (id === 'tag' && strong)) return aggression(.32);
+      if (id === 'station') return {type:cost?'call':'check',rate:.40};
+      if (id === 'nit') return {type:cost?'fold':'check',rate:.42};
+      return;
+    }
+    if (strong || eq > .64) {
+      if (id === 'tag' && eq >= .65) return aggression(.45);
+      if (id === 'lag' && eq >= .65) return aggression(.34);
+      return;
+    }
     if (!cost) {
-      // Some medium-strength hands or bluffs check instead of betting.
-      return {type:'check', rate:0.26};
+      if (id === 'station') return {type:'check',rate:.58};
+      if (id === 'nit') return {type:'check',rate:.72};
+      if (id === 'tag') {
+        if (draw && eq >= .33) return aggression(.40);
+        if (!draw && eq < .28) return {type:'check',rate:.28};
+      }
+      if (id === 'lag') {
+        if (draw) return aggression(headsUp ? .65 : .34);
+        if (headsUp && (s.history.some(h=>h.street===s.street && h.type==='check') || eq >= .30)) {
+          return aggression(.50);
+        }
+      }
+      return;
     }
-    if (live !== 2) return;
-    if (bet >= 2/3 && margin >= -0.025 && margin <= 0.065) {
-      return {type:'fold', rate:0.24};
+    if (!headsUp) return;
+    const margin = eq - cost / (s.pot + cost);
+    if (id === 'station' && (draw || made) && margin >= -.065)
+      return {type:'call',rate:price<=.55 ? .66 : .35};
+    if (id === 'nit' && margin <= .105)
+      return {type:'fold',rate:price>=.60 ? .68 : .38};
+    if (id === 'tag') {
+      if (draw && price<=.65 && eq>=.36) return aggression(.28);
+      if (!draw && margin<=.045) return {type:'fold',rate:.30};
     }
-    if (bet <= 0.50 && cost <= 5 && margin >= -0.045 &&
-        (info.draw || (info.cat === 1 && !info.weak))) {
-      return {type:'call', rate:0.28};
+    if (id === 'lag') {
+      if (draw && eq>=.22 && price<=.8) return aggression(.47);
+      if (price<=.5 && made && margin>=-.03) return {type:'call',rate:.24};
     }
   }
 
   function select(s, advice, tier, rng = Math.random) {
     const baseline = () => Trainer.select(advice, rng);
-    if ((tier !== 0 && tier !== 1) || s.actor === s.hero) return baseline();
-    const actor = s.players.find(p => p.pos === s.actor);
+    const bot = profile(s.actor,s.hero);
+    if (!bot || bot.id === 'balanced' || !intensity[tier]) return baseline();
+    const actor = s.players.find(p=>p.pos===s.actor);
     const l = Poker.legal(s);
-    if (s.players.some(p => !p.folded && p.stack === 0) ||
-        l.call >= actor.stack * 0.25 ||
-        advice.actions.some(a => a.freq && a.to >= l.max)) return baseline();
+    if (s.players.some(p=>!p.folded && p.stack===0) || l.call>=actor.stack*.25 ||
+        advice.actions.some(a=>a.freq && a.to>=l.max)) return baseline();
 
-    const adjustment = !s.street ? preflop(s, actor, l) : postflop(s, actor, l, advice);
-    if (!adjustment) return baseline();
-    const alt = advice.actions.find(a => a.type === adjustment.type);
-    if (alt?.freq === 100) return baseline();
-    // Where the solver reports EV, protect clear value and obvious folds.
-    // Absent EV (e.g. preflop), the rules above bound the deviation instead.
-    if (Number.isFinite(alt?.ev)) {
-      const best = Math.max(...advice.actions.map(a => a.ev));
-      if (best - alt.ev > Math.min(0.75, 0.08 * s.pot)) return baseline();
+    const alt = (!s.street ? preflop : postflop)(s,actor,l,advice,bot.id);
+    if (!alt) return baseline();
+    const match = advice.actions.find(a=>a.type===alt.type && a.to===alt.to);
+    if (match?.freq === 100 || (s.street && !match)) return baseline();
+    if (s.street && !Number.isFinite(advice.equity) && !match.freq) return baseline();
+    if (Number.isFinite(match?.ev)) {
+      const best = Math.max(...advice.actions.map(a=>a.ev));
+      if (best - match.ev > Math.min(.75,.08*s.pot)) return baseline();
     }
-
-    // One uniform draw in every tier. Reserve a small slice for an alternate
-    // action and sample the unmodified strategy on the remaining interval.
-    const rate = adjustment.rate * (tier === 0 ? 1 : 0.40);
+    const {rate,...action} = alt;
+    const chance = rate*intensity[tier];
     const draw = rng();
-    if (draw < rate) return {type:adjustment.type};
-    return Trainer.select(advice, () => (draw - rate) / (1 - rate));
+    return draw<chance ? action : Trainer.select(advice,()=> (draw-chance)/(1-chance));
   }
-  globalThis.Opponents = Object.freeze({select});
+  globalThis.Opponents = Object.freeze({select,seat,profile});
 })();
 
 </script>
@@ -2586,7 +2694,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return (v<0&&cents?'-':'')+'¥'+n(Math.floor(cents/100))+(fraction?'.'+String(fraction).padStart(2,'0'):'');
   };
   const signed=v=>(Math.round(v*100)>0?'+':'')+fmt(v);
-  const tableNotes=['偏爱平跟','减少平跟','基准策略'];
+  const tableNotes=['风格鲜明','差异适中','接近基准'];
   const blinds=r=>fmt(r.sb)+' / '+fmt(r.bb);
   const chip=i=>{
     const color=['#11845e','#30659c','#343b40'][i];
@@ -2649,7 +2757,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       '<h3>随机六人桌</h3><p>每手重新洗牌，轮换位置，电脑对手每手按标准金额入座。实战不能换牌，切去自由练习时暂停，回来后继续。每桌独立累计手数和盈亏，净收益大于零算赢一手。</p>'+
       '<h3>换桌条件</h3><p>小额桌打满 50 手，至少赢 8 手且累计净赚 ¥20，可上中额桌。中额桌打满 150 手，至少赢 24 手且累计净赚 ¥200，可上大额桌。</p>'+
       '<p>三项要求同时达到后，新桌持续开放。手数和收益门槛是训练设定。短期盈亏受运气影响，建议结合复盘判断进步。</p>'+
-      '<h3>策略与记录</h3><p>小额桌的部分对手更常平跟，随盲注升高逐步接近基准模型。指引使用同一基准，筹码深度变化时会标明估算。</p>'+
+      '<h3>对手与记录</h3><p>每桌都坐着五种风格的对手。点击头像可查看他们的习惯，也可关掉风格标签自己观察。小额桌差异最明显，大额桌更接近基准策略。指引和评分使用同一基准。</p>'+
       '<p>自由练习和专项不限次数，不影响资金或升桌。实战统计长期累计，本机保留最近 80 手的详细记录。</p>'+
       '<div class="foot"><button class="primary large" data-do="lobby">'+icon('ArrowLeft')+'牌桌大厅</button></div>');
   }
@@ -2752,7 +2860,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   const round=v=>Math.round(v*100)/100;
   const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('rl.2.'+key))??def}catch{return def}};
   const write=(key,x)=>{try{localStorage.setItem('rl.2.'+key,JSON.stringify(x))}catch{}};
-  let prefs={show:true,sound:false,avatar:0,speed:430,pos:'rotate',...read('prefs',{})};
+  let prefs={show:true,styles:true,sound:false,avatar:0,speed:430,pos:'rotate',...read('prefs',{})};
   delete prefs.points;
   let records=read('records',[]), seq=read('seq',0);
   let hand, s, hints, size, logStreet, botTimer, toastTimer, audioCtx, previousBoard=0;
@@ -2782,7 +2890,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   const me=()=>s.players.find(p=>p.pos===s.hero);
   const myTurn=()=>s.actor===s.hero;
   const avatar=i=>'<span class="avatar" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*100+'%"></span>';
-  const rel=(pos,hero=s.hero)=>(6+seats.indexOf(pos)-seats.indexOf(hero))%6;
+  const rel=(pos,hero=s.hero)=>Opponents.seat(pos,hero);
   const face=(pos,hero=s.hero)=>avatar([prefs.avatar,1,2,3,4,5].map((v,i)=>i&&i===prefs.avatar?0:v)[rel(pos,hero)]);
   const toast=msg=>{
     $('#toast').textContent=msg;
@@ -2842,20 +2950,41 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       const i=rel(p.pos), isMe=i===0, [x,y,bx,by,dx,dy]=coords[i];
       const loc='style="--px:'+x+'%;--py:'+y+'%;--sx:'+bx+'%;--sy:'+by+'%;--dx:'+dx+'%;--dy:'+dy+'%"';
       const won=s.result?.winners.includes(p.pos);
-      const title=p.pos+(isMe?' · 你':'');
-      const cls=(isMe?' hero':'')+(p.folded?' folded':'')+(s.actor===p.pos?' turn':'')+(won?' won':'');
+      const bot=Opponents.profile(p.pos,s.hero);
+      const tag=bot&&prefs.styles?'<span class="seat-style '+bot.id+'">'+bot.style+'</span>':'';
+      const title=p.pos+(isMe?' · 你':'')+tag;
       const balance=isMe&&cash()&&s.done?Lobby.fmt(bank.table?.stack??0):amount(p.stack);
+      const hint=(bot?bot.name+(prefs.styles?' · '+bot.style:'')+' · ':'你 · ')+p.pos+' · '+balance;
+      const cls=(isMe?' hero':'')+(p.folded?' folded':'')+(s.actor===p.pos?' turn':'')+(won?' won':'');
       const detail=isMe&&cash()&&s.done&&!bank.table?'已离桌':p.folded&&!s.done?'已弃牌':p.stack||s.done?balance:'全下';
       const inward=i>3?' left-in':'';
       const shown=isMe||s.result?.showdown&&!p.folded;
       const back='<div class="back">'+suit('s')+'</div>';
       const cards=shown?'<div class="hole'+(isMe?'':' reveal'+inward)+'" '+loc+'>'+p.cards.map(c=>card(c)).join('')+'</div>':
         p.folded?'':'<div class="backs'+inward+'" '+loc+'>'+back+back+'</div>';
-      return '<div class="player p'+i+'">'+cards+'<div class="seat s'+i+cls+'" '+loc+' title="'+title+' · '+balance+'">'+face(p.pos)+
-        '<div class="seat-copy"><b>'+title+'</b><span class="stack">'+detail+'</span></div></div>'+
+      const tagName=bot?'button':'div';
+      const control=bot?' type="button" data-do="opponent" data-id="'+p.pos+'" aria-haspopup="dialog" aria-label="查看对手 · '+hint+'"':'';
+      return '<div class="player p'+i+'">'+cards+'<'+tagName+control+' class="seat s'+i+cls+'" '+loc+' title="'+hint+'">'+face(p.pos)+
+        '<span class="seat-copy"><b>'+title+'</b><span class="stack">'+detail+'</span></span></'+tagName+'>'+
         (p.pos==='BTN'?'<div class="dealer" '+loc+' title="庄家位置">D</div>':'')+
         (!s.done&&p.bet&&!p.folded?'<div class="stake stake'+i+'" '+loc+'>'+chips(false)+amount(p.bet)+'</div>':'')+'</div>';
     }).join('');
+  }
+
+  function opponents(pos) {
+    const players=seats.filter(p=>p!==s.hero).sort((a,b)=>rel(a)-rel(b));
+    const lines=players.map(p=>{
+      const bot=Opponents.profile(p,s.hero);
+      return '<div class="opponent-line'+(pos===p?' selected':'')+'">'+face(p)+
+        '<div><div class="opponent-name"><b>'+bot.name+'</b><span class="'+bot.id+'">'+bot.style+'</span><small>'+p+'</small></div>'+
+        '<p>'+bot.note+'</p></div></div>';
+    }).join('');
+    const scope=hand.index!=null?'河牌专项保留固定下注尺度，风格只影响混合行动的选择。':
+      '位置轮换时，同一个对手保留自己的打法。现金桌盲注越高，风格差异越小。';
+    modal('本桌对手',lines+'<div class="setting"><label for="style-toggle">在牌桌和行动记录显示风格</label>'+
+      '<button class="switch" id="style-toggle" data-do="styles" role="switch" aria-label="显示对手风格" aria-checked="'+prefs.styles+'"></button></div>'+
+      '<p class="opponent-note">'+scope+'指引和评分按原策略计算。</p>');
+    if (pos) $('.opponent-line.selected')?.scrollIntoView({block:'nearest'});
   }
 
   function setPrefs() {
@@ -2903,9 +3032,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
   const actionsFor=(history,street)=>history.filter(h=>h.street===street);
   function events(history,street,hero=s.hero,r=hand) {
-    return actionsFor(history,street).map(h=>'<div class="event">'+face(h.pos,hero)+'<span class="pos">'+
-      h.pos+(hero===h.pos?' · 你':'')+'</span><span>'+names[h.type]+
-      (h.amount?' '+amount(h.type==='raise'?h.to:h.amount,r):'')+'</span></div>').join('');
+    return history.map((h,i)=>{
+      if (h.street!==street) return '';
+      const bot=prefs.styles&&i>=r.styledFrom&&Opponents.profile(h.pos,hero);
+      const tag=bot?'<small class="'+bot.id+'">'+bot.style+'</small>':'';
+      return '<div class="event">'+face(h.pos,hero)+'<span class="pos">'+
+        h.pos+(hero===h.pos?' · 你':'')+tag+'</span><span>'+names[h.type]+
+        (h.amount?' '+amount(h.type==='raise'?h.to:h.amount,r):'')+'</span></div>';
+    }).join('');
   }
   function displayLog() {
     const tabs=streetNames.map((v,i)=>'<button data-do="street" data-id="'+i+'" class="'+(i===logStreet?'selected':'')+'" '+(i>s.street?'disabled':'')+'>'+v+'</button>').join('');
@@ -3030,7 +3164,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function botTurn() {
     if (dialog.open) {botTimer=setTimeout(botTurn,250);return}
     const advice=Trainer.advise(s,hand.index);
-    const move=cash()?Opponents.select(s,advice,hand.tier):Trainer.select(advice);
+    const move=Opponents.select(s,advice,hand.tier??0);
+    // A resumed game can contain decisions from before the styles update.
+    hand.styledFrom??=s.history.length;
     cue();
     Poker.act(s,move.type,move.to);
     advance();
@@ -3133,6 +3269,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function guide() {
     modal('学习指南','<h3>从小额桌开始</h3><p>每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
       link('rules','现金桌规则','买入、补齐、离桌与升桌条件')+
+      link('opponent','认识本桌对手','点击牌桌上的对手头像，查看或隐藏打法标签')+
       '<h3>先做决定，再检查理由</h3><p>先关掉 GTO 指引，判断范围与价格，再独立行动。每手结束后点「本手复盘」，对照当时的建议，逐轮检查思路。输赢受发牌影响，不能单凭结果评价决策。</p>'+
       '<p>主策略建议加注时，实际加注到的总额与建议值相差不超过 5% 就算符合主策略。例如建议加注到 ¥20，合法范围内的 ¥19 到 ¥21 都算正确，含两端。牌局仍按实际金额结算。</p>'+
       '<h3>怎样理解 GTO</h3><p>博弈论最优策略的目标是降低对手利用你固定打法获利的空间。它会让同一手牌以一定的比例采取不同行动。跟注 70% 表示相同情境下，约七成时候跟注。胜率另算。</p>'+
@@ -3246,6 +3383,12 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     clock:()=>TableClock.open(modal,myTurn()?hand.turnSecond:null,prefs.show?hints:null,Poker.legal(s).call,label),
     train:()=>{if(dialog.open)dialog.close();if(document.body.classList.contains('focus'))focus()},
     lobby,seat:i=>seat(Number(i)),rules:()=>Lobby.rules(modal,icon),
+    opponent:opponents,
+    styles:()=>{
+      prefs.styles=!prefs.styles;
+      $('#style-toggle').setAttribute('aria-checked',String(prefs.styles));
+      setPrefs();displayBoard();displayLog();
+    },
     'resume-free':()=>{if(practiceHand)restore(practiceHand)},
     refill:()=>manageTable(Stakes.refill),topup:()=>manageTable(Stakes.topUp),leave:()=>manageTable(Stakes.leave),
     mode:modes,spots,river:i=>deal('river',Number(i)),deal:mode=>deal(mode),next:()=>deal(),move:play,
