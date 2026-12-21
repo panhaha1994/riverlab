@@ -3051,6 +3051,29 @@ globalThis.RingCharts={"7":{"25":{"UTG":[2,"2222222222+05k+08c+73k222222+7ps0000
     return board;
   }
 
+  function drawPair(openers,callers,rng=Math.random) {
+    const pick = list => {
+      let r = rng()*list.reduce((v,c)=>v+c.w,0);
+      return (list.find(c=>(r-=c.w)<0)||list.at(-1)).cards;
+    };
+    // The joint weight is w(A)*w(B) for each disjoint pair. For the
+    // first draw, count compatible mass by inclusion-exclusion. The
+    // exact same two-card combo was removed twice, so add it back once.
+    const blocked = new Map(), pair = new Map();
+    let total = 0;
+    for (const {cards,w} of callers) {
+      total += w;
+      for (const c of cards) blocked.set(c,(blocked.get(c)||0)+w);
+      pair.set(id(cards),w);
+    }
+    const joint = openers.map(({cards,w})=>{
+      const available = total-(blocked.get(cards[0])||0)-(blocked.get(cards[1])||0)+(pair.get(id(cards))||0);
+      return {cards,w:w*available};
+    });
+    const a = pick(joint);
+    return [a,pick(callers.filter(x=>!x.cards.some(c=>a.includes(c))))];
+  }
+
   function create(mode, pos, index, count = 6, drillRng = Math.random) {
     if (mode==='full') return Poker.create({hero:pos, count});
     if (mode==='flop' || mode==='solved') {
@@ -3058,26 +3081,7 @@ globalThis.RingCharts={"7":{"25":{"UTG":[2,"2222222222+05k+08c+73k222222+7ps0000
       // Condition both ranges on any fixed flop before sampling either hand.
       const board = mode==='solved' ? solvedFlop(drillRng) : [];
       const shell = {history:s.history.filter(h=>h.street===0),street:1,board};
-      const pick = list => {
-        let r = drillRng()*list.reduce((v,c)=>v+c.w,0);
-        return (list.find(c=>(r-=c.w)<0)||list.at(-1)).cards;
-      };
-      // The joint weight is w(CO)*w(BB) for each disjoint pair. For the
-      // first draw, count compatible BB mass by inclusion-exclusion. The
-      // exact same two-card combo was removed twice, so add it back once.
-      const callers = range(shell,'BB'), blocked = new Map(), pair = new Map();
-      let total = 0;
-      for (const {cards,w} of callers) {
-        total += w;
-        for (const c of cards) blocked.set(c,(blocked.get(c)||0)+w);
-        pair.set(id(cards),w);
-      }
-      const joint = range(shell,'CO').map(({cards,w})=>{
-        const available = total-(blocked.get(cards[0])||0)-(blocked.get(cards[1])||0)+(pair.get(id(cards))||0);
-        return {cards,w:w*available};
-      });
-      const CO = pick(joint);
-      const BB = pick(callers.filter(x=>!x.cards.some(c=>CO.includes(c))));
+      const [CO,BB]=drawPair(range(shell,'CO'),range(shell,'BB'),drillRng);
       const hand = Poker.create({hero:pos==='CO'?'CO':'BB',holes:{CO,BB},board,rng:drillRng});
       for (const a of shell.history) if (a.type!=='blind') Poker.act(hand,a.type,a.to);
       return hand;
@@ -3099,7 +3103,7 @@ globalThis.RingCharts={"7":{"25":{"UTG":[2,"2222222222+05k+08c+73k222222+7ps0000
     for (const a of steps) Poker.act(s,...a);
     return s;
   }
-  globalThis.Trainer = Object.freeze({seats,range,canonical:HeadsUp.canonical,callWeight,handInfo,outcomes,advise,select,evaluate,summarize,loss,lossRange,totalLoss,create});
+  globalThis.Trainer = Object.freeze({seats,range,drawPair,canonical:HeadsUp.canonical,callWeight,handInfo,outcomes,advise,select,evaluate,summarize,loss,lossRange,totalLoss,create});
 })();
 
 </script>
@@ -3123,7 +3127,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
 
   // Use whole chips throughout. Only matched chips affect utility. A player
   // covering a short stack may have to announce a larger minimum legal bet.
-  function tree(s, players) {
+  function tree(s, players, positions) {
     const street = s.history.filter(h => h.street === 3);
     const behind = players.map(p => cents(p.stack) + cents(p.bet));
     const cap = Math.min(...behind);
@@ -3137,7 +3141,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     const paid = [0, 0];
     for (const h of street) {
       const actor = path.length % 2;
-      if (h.pos !== seats[actor]) return null;
+      if (h.pos !== positions[actor]) return null;
       if (h.type === 'check' && path === '') {
         path = 'x';
       } else if (h.type === 'bet' && (path === '' || path === 'x')) {
@@ -3151,7 +3155,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
       }
     }
     const actor = path.length % 2;
-    if (s.actor !== seats[actor] || players.some((p, i) => cents(p.bet) !== paid[i])) return null;
+    if (s.actor !== positions[actor] || players.some((p, i) => cents(p.bet) !== paid[i])) return null;
     return {actor, path, behind, target, pot:pot / 100, bet:bet / 100, raise:raise / 100,
       allInRaise:raise > 0 && raise < 2 * bet};
   }
@@ -3204,14 +3208,14 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     return result;
   }
 
-  function lookup(s, sides) {
+  function lookup(s, sides, positions=seats) {
     if (!s || s.done || s.street !== 3 || !Array.isArray(s.players) || !Array.isArray(s.history) ||
         !Array.isArray(s.board) || s.board.length !== 5 ||
         !s.board.every(validCard) || new Set(s.board).size !== 5) return null;
     const live = s.players.filter(p => !p.folded);
-    const players = seats.map(pos => live.find(p => p.pos === pos));
+    const players = positions.map(pos => live.find(p => p.pos === pos));
     if (live.length !== 2 || players.some(p => !p)) return null;
-    const spec = tree(s, players);
+    const spec = tree(s, players, positions);
     if (!spec) return null;
     const {actor, path, pot} = spec;
     const cards = players[actor].cards;
@@ -3252,10 +3256,593 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
 
 </script>
   <script>
+// Public keys for the six-handed postflop library. Independent of the deck,
+// the acting player's holding and the order in which the flop was dealt.
+(() => {
+  'use strict';
+  const ranks='23456789TJQKA', suits='hscd';
+  const valid=c=>typeof c==='string'&&c.length===2&&ranks.includes(c[0])&&suits.includes(c[1]);
+
+  function flop(board) {
+    const cards=typeof board==='string' ? [board.slice(0,2),board.slice(2,4),board.slice(4,6)] :
+      Array.isArray(board) ? [board[0],board[1],board[2]] : null;
+    if(!cards||!cards.every(valid)||new Set(cards).size!==3)return null;
+    // Sort suits by the ranks they contain, highest rank first. Equal masks
+    // (including suits absent on the flop) are interchangeable on this board.
+    // Break those ties once using public suit names, never a turn or hole card.
+    const mask=[0,0,0,0];
+    for(const c of cards)mask[suits.indexOf(c[1])]|=1<<ranks.indexOf(c[0]);
+    const order=[0,1,2,3].sort((a,b)=>mask[b]-mask[a]||a-b);
+    const canonical=c=>valid(c)?c[0]+suits[order.indexOf(suits.indexOf(c[1]))]:null;
+    const real=c=>valid(c)?c[0]+suits[order[suits.indexOf(c[1])]]:null;
+    const key=cards.map(canonical).sort((a,b)=>
+      ranks.indexOf(b[0])-ranks.indexOf(a[0])||suits.indexOf(a[1])-suits.indexOf(b[1]));
+    return {board:key.join(''),canonical,real};
+  }
+
+  const seats=['UTG','HJ','CO','BTN','SB','BB'];
+  const postflop=['SB','BB','UTG','HJ','CO','BTN'];
+  // All amounts are multiples of 0.01 BB. Never round an off-tree amount
+  // onto a library key, even if it would pass the coach's grading tolerance.
+  function chips(n) {
+    if(!Number.isFinite(n)||n<0)return -1;
+    const c=Math.round(n*100);
+    return Number.isSafeInteger(c)&&c/100===n?c:-1;
+  }
+
+  function route(s) {
+    if(!s||s.done||![1,2,3].includes(s.street)||(s.ante!=null&&s.ante!==0)||chips(s.raiseBy)<100)return null;
+    const players=s.players, history=s.history;
+    if(!Array.isArray(players)||players.length!==6||!Array.isArray(history))return null;
+    const stacks=[],paid=[0,0,0,0,0,0];
+    for(const [i,pos] of seats.entries()) {
+      if(players[i]?.pos!==pos)return null;
+      const initial=chips(players[i].initial);
+      if(initial<100||initial>1e11)return null;
+      stacks.push(initial);
+    }
+
+    let index=0,pot=0;
+    function post(i,type,to) {
+      const h=history[index++],amount=to-paid[i];
+      if(!h||h.street!==0||h.pos!==seats[i]||h.type!==type||amount<0||
+         to>stacks[i]||chips(h.to)!==to||chips(h.amount)!==amount||chips(h.pot)!==pot+amount)return false;
+      paid[i]=to;
+      pot+=amount;
+      return true;
+    }
+    if(!post(4,'blind',50)||!post(5,'blind',100))return null;
+    let first=-1,second=-1,open=0,three=0;
+    for(let i=0;i<seats.length;i++) {
+      const h=history[index];
+      if(!h||paid[i]>=stacks[i])return null;
+      if(h.type==='fold') {
+        if(!post(i,'fold',paid[i]))return null;
+      } else if(first<0) {
+        first=i;
+        open=chips(h.to);
+        if(open<200||!post(i,'raise',open))return null;
+      } else if(second<0) {
+        second=i;
+        if(h.type==='raise') {
+          three=chips(h.to);
+          if(three<2*open-100||!post(i,'raise',three))return null;
+        } else if(!post(i,'call',open))return null;
+      } else return null;
+    }
+    if(second<0||(three&&!post(first,'call',three)))return null;
+    for(let j=index;j<history.length;j++)if(history[j]?.street===0)return null;
+    const depth=Math.min(stacks[first],stacks[second]);
+    if(depth<=(three||open))return null;
+
+    // The two live players must have matched every completed street. The
+    // library consumer checks the individual postflop actions separately.
+    const active=[seats[first],seats[second]];
+    const [oop,ip]=postflop.filter(pos=>active.includes(pos));
+    if(!active.includes(s.actor))return null;
+    let current=0,matched=null;
+    for(const [i,p] of players.entries()) {
+      const live=i===first||i===second;
+      const stack=chips(p.stack),total=chips(p.paid),bet=chips(p.bet);
+      if(p.folded!==(!live)||stack<0||total<paid[i]||bet<0||stack+total!==stacks[i]||
+         bet>total-paid[i]||(p.pos===s.actor&&!stack))return null;
+      if(p.last!=null&&chips(p.last)!==bet)return null;
+      if(!live&&total!==paid[i])return null;
+      if(live) {
+        const previous=total-paid[i]-bet;
+        if((s.street===1&&previous!==0)||(matched!==null&&previous!==matched))return null;
+        matched=previous;
+      }
+      current+=total;
+    }
+    if(chips(s.pot)!==current)return null;
+    if(index===history.length&&(s.street!==1||s.actor!==oop||current!==pot||s.raiseBy!==1))return null;
+    const id=[seats[first],open/100,seats[second]];
+    if(three)id.push(three/100);
+    return {id:id.join('-'),oop,ip,open:open/100,three:three/100,depth:depth/100,pot:pot/100};
+  }
+
+  globalThis.LibraryMatch=Object.freeze({flop,route});
+})();
+
+</script>
+  <script>
+// GTOpen calculated results. Preflop weights from Leakproof 1.0.0, CC BY 4.0.
+globalThis.LibraryData={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","entries":{"SB-3-BB@100/Ah7s2c":{"id":"SB-3-BB-Ah7s2c","board":"Ah7s2c","oop":"SB","ip":"BB","pot":6,"iterations":260,"gapPct":0.08309863928428658,"file":"library/Ah7s2c-74c8f23fd875.json"},"CO-2.5-BB@100/Ah7s2c":{"id":"CO-2p5-BB-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"CO","pot":5.5,"iterations":380,"gapPct":0.09478570966792367,"file":"library/Ah7s2c-74c8f23fd875.json"},"UTG-2-BB@100/Ah7s2c":{"id":"UTG-2-BB-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"UTG","pot":4.5,"iterations":400,"gapPct":0.09198550841055869,"file":"library/Ah7s2c-74c8f23fd875.json"},"HJ-2-BB@100/Ah7s2c":{"id":"HJ-2-BB-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"HJ","pot":4.5,"iterations":400,"gapPct":0.09167558678792413,"file":"library/Ah7s2c-74c8f23fd875.json"},"BTN-2.5-BB@100/Ah7s2c":{"id":"BTN-2p5-BB-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"BTN","pot":5.5,"iterations":320,"gapPct":0.08661269509846874,"file":"library/Ah7s2c-74c8f23fd875.json"},"SB-3-BB-9@100/Ah7s2c":{"id":"SB-3-BB-9-Ah7s2c","board":"Ah7s2c","oop":"SB","ip":"BB","pot":18,"iterations":240,"gapPct":0.08639686581335404,"file":"library/Ah7s2c-74c8f23fd875.json"},"BTN-2.5-BB-14@100/Ah7s2c":{"id":"BTN-2p5-BB-14-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"BTN","pot":28.5,"iterations":200,"gapPct":0.08260704893046635,"file":"library/Ah7s2c-74c8f23fd875.json"},"CO-2.5-BB-14@100/Ah7s2c":{"id":"CO-2p5-BB-14-Ah7s2c","board":"Ah7s2c","oop":"BB","ip":"CO","pot":28.5,"iterations":260,"gapPct":0.09004001883843242,"file":"library/Ah7s2c-74c8f23fd875.json"},"BTN-2.5-SB-11.5@100/Ah7s2c":{"id":"BTN-2p5-SB-11p5-Ah7s2c","board":"Ah7s2c","oop":"SB","ip":"BTN","pot":24,"iterations":280,"gapPct":0.09290680198507974,"file":"library/Ah7s2c-74c8f23fd875.json"},"CO-2.5-BTN-7.5@100/Ah7s2c":{"id":"CO-2p5-BTN-7p5-Ah7s2c","board":"Ah7s2c","oop":"CO","ip":"BTN","pot":16.5,"iterations":300,"gapPct":0.0846127589219422,"file":"library/Ah7s2c-74c8f23fd875.json"},"SB-3-BB@100/Kh9s4c":{"id":"SB-3-BB-Kh9s4c","board":"Kh9s4c","oop":"SB","ip":"BB","pot":6,"iterations":400,"gapPct":0.0898136041180414,"file":"library/Kh9s4c-c2bf375978bb.json"},"CO-2.5-BB@100/Kh9s4c":{"id":"CO-2p5-BB-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.09171019404285087,"file":"library/Kh9s4c-c2bf375978bb.json"},"UTG-2-BB@100/Kh9s4c":{"id":"UTG-2-BB-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"UTG","pot":4.5,"iterations":360,"gapPct":0.0922154876495175,"file":"library/Kh9s4c-c2bf375978bb.json"},"HJ-2-BB@100/Kh9s4c":{"id":"HJ-2-BB-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"HJ","pot":4.5,"iterations":340,"gapPct":0.08705911994708851,"file":"library/Kh9s4c-c2bf375978bb.json"},"BTN-2.5-BB@100/Kh9s4c":{"id":"BTN-2p5-BB-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"BTN","pot":5.5,"iterations":340,"gapPct":0.09429947121345181,"file":"library/Kh9s4c-c2bf375978bb.json"},"SB-3-BB-9@100/Kh9s4c":{"id":"SB-3-BB-9-Kh9s4c","board":"Kh9s4c","oop":"SB","ip":"BB","pot":18,"iterations":340,"gapPct":0.09164242952959935,"file":"library/Kh9s4c-c2bf375978bb.json"},"BTN-2.5-BB-14@100/Kh9s4c":{"id":"BTN-2p5-BB-14-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"BTN","pot":28.5,"iterations":160,"gapPct":0.08946829224370112,"file":"library/Kh9s4c-c2bf375978bb.json"},"CO-2.5-BB-14@100/Kh9s4c":{"id":"CO-2p5-BB-14-Kh9s4c","board":"Kh9s4c","oop":"BB","ip":"CO","pot":28.5,"iterations":160,"gapPct":0.08102926796557322,"file":"library/Kh9s4c-c2bf375978bb.json"},"BTN-2.5-SB-11.5@100/Kh9s4c":{"id":"BTN-2p5-SB-11p5-Kh9s4c","board":"Kh9s4c","oop":"SB","ip":"BTN","pot":24,"iterations":220,"gapPct":0.09454395360616226,"file":"library/Kh9s4c-c2bf375978bb.json"},"CO-2.5-BTN-7.5@100/Kh9s4c":{"id":"CO-2p5-BTN-7p5-Kh9s4c","board":"Kh9s4c","oop":"CO","ip":"BTN","pot":16.5,"iterations":280,"gapPct":0.09381037489646091,"file":"library/Kh9s4c-c2bf375978bb.json"},"SB-3-BB@100/QhJs8c":{"id":"SB-3-BB-QhJs8c","board":"QhJs8c","oop":"SB","ip":"BB","pot":6,"iterations":380,"gapPct":0.08726110059468217,"file":"library/QhJs8c-cf446477df4f.json"},"CO-2.5-BB@100/QhJs8c":{"id":"CO-2p5-BB-QhJs8c","board":"QhJs8c","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.08801644668063274,"file":"library/QhJs8c-cf446477df4f.json"},"UTG-2-BB@100/QhJs8c":{"id":"UTG-2-BB-QhJs8c","board":"QhJs8c","oop":"BB","ip":"UTG","pot":4.5,"iterations":340,"gapPct":0.08887633507469585,"file":"library/QhJs8c-cf446477df4f.json"},"HJ-2-BB@100/QhJs8c":{"id":"HJ-2-BB-QhJs8c","board":"QhJs8c","oop":"BB","ip":"HJ","pot":4.5,"iterations":320,"gapPct":0.09081378263042783,"file":"library/QhJs8c-cf446477df4f.json"},"BTN-2.5-BB@100/QhJs8c":{"id":"BTN-2p5-BB-QhJs8c","board":"QhJs8c","oop":"BB","ip":"BTN","pot":5.5,"iterations":340,"gapPct":0.09039770270270879,"file":"library/QhJs8c-cf446477df4f.json"},"SB-3-BB-9@100/QhJs8c":{"id":"SB-3-BB-9-QhJs8c","board":"QhJs8c","oop":"SB","ip":"BB","pot":18,"iterations":320,"gapPct":0.09492996371872743,"file":"library/QhJs8c-cf446477df4f.json"},"BTN-2.5-BB-14@100/QhJs8c":{"id":"BTN-2p5-BB-14-QhJs8c","board":"QhJs8c","oop":"BB","ip":"BTN","pot":28.5,"iterations":220,"gapPct":0.0857140638428056,"file":"library/QhJs8c-cf446477df4f.json"},"CO-2.5-BB-14@100/QhJs8c":{"id":"CO-2p5-BB-14-QhJs8c","board":"QhJs8c","oop":"BB","ip":"CO","pot":28.5,"iterations":200,"gapPct":0.08751415149113079,"file":"library/QhJs8c-cf446477df4f.json"},"BTN-2.5-SB-11.5@100/QhJs8c":{"id":"BTN-2p5-SB-11p5-QhJs8c","board":"QhJs8c","oop":"SB","ip":"BTN","pot":24,"iterations":200,"gapPct":0.08145629510459274,"file":"library/QhJs8c-cf446477df4f.json"},"CO-2.5-BTN-7.5@100/QhJs8c":{"id":"CO-2p5-BTN-7p5-QhJs8c","board":"QhJs8c","oop":"CO","ip":"BTN","pot":16.5,"iterations":280,"gapPct":0.08642165059265365,"file":"library/QhJs8c-cf446477df4f.json"},"SB-3-BB@100/JhTs9c":{"id":"SB-3-BB-JhTs9c","board":"JhTs9c","oop":"SB","ip":"BB","pot":6,"iterations":380,"gapPct":0.09387448470397815,"file":"library/JhTs9c-7f73bbd802df.json"},"CO-2.5-BB@100/JhTs9c":{"id":"CO-2p5-BB-JhTs9c","board":"JhTs9c","oop":"BB","ip":"CO","pot":5.5,"iterations":300,"gapPct":0.09049619711874407,"file":"library/JhTs9c-7f73bbd802df.json"},"UTG-2-BB@100/JhTs9c":{"id":"UTG-2-BB-JhTs9c","board":"JhTs9c","oop":"BB","ip":"UTG","pot":4.5,"iterations":320,"gapPct":0.09378938316196726,"file":"library/JhTs9c-7f73bbd802df.json"},"HJ-2-BB@100/JhTs9c":{"id":"HJ-2-BB-JhTs9c","board":"JhTs9c","oop":"BB","ip":"HJ","pot":4.5,"iterations":320,"gapPct":0.09040756703928318,"file":"library/JhTs9c-7f73bbd802df.json"},"BTN-2.5-BB@100/JhTs9c":{"id":"BTN-2p5-BB-JhTs9c","board":"JhTs9c","oop":"BB","ip":"BTN","pot":5.5,"iterations":300,"gapPct":0.08717103113433756,"file":"library/JhTs9c-7f73bbd802df.json"},"SB-3-BB-9@100/JhTs9c":{"id":"SB-3-BB-9-JhTs9c","board":"JhTs9c","oop":"SB","ip":"BB","pot":18,"iterations":300,"gapPct":0.09352919796245529,"file":"library/JhTs9c-7f73bbd802df.json"},"BTN-2.5-BB-14@100/JhTs9c":{"id":"BTN-2p5-BB-14-JhTs9c","board":"JhTs9c","oop":"BB","ip":"BTN","pot":28.5,"iterations":220,"gapPct":0.08278631996837947,"file":"library/JhTs9c-7f73bbd802df.json"},"CO-2.5-BB-14@100/JhTs9c":{"id":"CO-2p5-BB-14-JhTs9c","board":"JhTs9c","oop":"BB","ip":"CO","pot":28.5,"iterations":220,"gapPct":0.08208126535288637,"file":"library/JhTs9c-7f73bbd802df.json"},"BTN-2.5-SB-11.5@100/JhTs9c":{"id":"BTN-2p5-SB-11p5-JhTs9c","board":"JhTs9c","oop":"SB","ip":"BTN","pot":24,"iterations":280,"gapPct":0.08321859017325073,"file":"library/JhTs9c-7f73bbd802df.json"},"CO-2.5-BTN-7.5@100/JhTs9c":{"id":"CO-2p5-BTN-7p5-JhTs9c","board":"JhTs9c","oop":"CO","ip":"BTN","pot":16.5,"iterations":300,"gapPct":0.08927558462087,"file":"library/JhTs9c-7f73bbd802df.json"},"SB-3-BB@100/Th7s6c":{"id":"SB-3-BB-Th7s6c","board":"Th7s6c","oop":"SB","ip":"BB","pot":6,"iterations":380,"gapPct":0.08847927939390626,"file":"library/Th7s6c-9401e51a9f77.json"},"CO-2.5-BB@100/Th7s6c":{"id":"CO-2p5-BB-Th7s6c","board":"Th7s6c","oop":"BB","ip":"CO","pot":5.5,"iterations":320,"gapPct":0.08987555961990887,"file":"library/Th7s6c-9401e51a9f77.json"},"UTG-2-BB@100/Th7s6c":{"id":"UTG-2-BB-Th7s6c","board":"Th7s6c","oop":"BB","ip":"UTG","pot":4.5,"iterations":440,"gapPct":0.08961716687126049,"file":"library/Th7s6c-9401e51a9f77.json"},"HJ-2-BB@100/Th7s6c":{"id":"HJ-2-BB-Th7s6c","board":"Th7s6c","oop":"BB","ip":"HJ","pot":4.5,"iterations":380,"gapPct":0.09443121370400734,"file":"library/Th7s6c-9401e51a9f77.json"},"BTN-2.5-BB@100/Th7s6c":{"id":"BTN-2p5-BB-Th7s6c","board":"Th7s6c","oop":"BB","ip":"BTN","pot":5.5,"iterations":300,"gapPct":0.09287235600403373,"file":"library/Th7s6c-9401e51a9f77.json"},"SB-3-BB-9@100/Th7s6c":{"id":"SB-3-BB-9-Th7s6c","board":"Th7s6c","oop":"SB","ip":"BB","pot":18,"iterations":280,"gapPct":0.08911770665289266,"file":"library/Th7s6c-9401e51a9f77.json"},"BTN-2.5-BB-14@100/Th7s6c":{"id":"BTN-2p5-BB-14-Th7s6c","board":"Th7s6c","oop":"BB","ip":"BTN","pot":28.5,"iterations":220,"gapPct":0.08037242202913941,"file":"library/Th7s6c-9401e51a9f77.json"},"CO-2.5-BB-14@100/Th7s6c":{"id":"CO-2p5-BB-14-Th7s6c","board":"Th7s6c","oop":"BB","ip":"CO","pot":28.5,"iterations":220,"gapPct":0.08200310985841484,"file":"library/Th7s6c-9401e51a9f77.json"},"BTN-2.5-SB-11.5@100/Th7s6c":{"id":"BTN-2p5-SB-11p5-Th7s6c","board":"Th7s6c","oop":"SB","ip":"BTN","pot":24,"iterations":300,"gapPct":0.09088095388395066,"file":"library/Th7s6c-9401e51a9f77.json"},"CO-2.5-BTN-7.5@100/Th7s6c":{"id":"CO-2p5-BTN-7p5-Th7s6c","board":"Th7s6c","oop":"CO","ip":"BTN","pot":16.5,"iterations":380,"gapPct":0.0856541803242461,"file":"library/Th7s6c-9401e51a9f77.json"},"SB-3-BB@100/9h6s3c":{"id":"SB-3-BB-9h6s3c","board":"9h6s3c","oop":"SB","ip":"BB","pot":6,"iterations":400,"gapPct":0.0891729938668447,"file":"library/9h6s3c-842a271889be.json"},"CO-2.5-BB@100/9h6s3c":{"id":"CO-2p5-BB-9h6s3c","board":"9h6s3c","oop":"BB","ip":"CO","pot":5.5,"iterations":340,"gapPct":0.094612228015294,"file":"library/9h6s3c-842a271889be.json"},"UTG-2-BB@100/9h6s3c":{"id":"UTG-2-BB-9h6s3c","board":"9h6s3c","oop":"BB","ip":"UTG","pot":4.5,"iterations":380,"gapPct":0.09391146220315376,"file":"library/9h6s3c-842a271889be.json"},"HJ-2-BB@100/9h6s3c":{"id":"HJ-2-BB-9h6s3c","board":"9h6s3c","oop":"BB","ip":"HJ","pot":4.5,"iterations":380,"gapPct":0.09225054771966582,"file":"library/9h6s3c-842a271889be.json"},"BTN-2.5-BB@100/9h6s3c":{"id":"BTN-2p5-BB-9h6s3c","board":"9h6s3c","oop":"BB","ip":"BTN","pot":5.5,"iterations":340,"gapPct":0.09146064419847312,"file":"library/9h6s3c-842a271889be.json"},"SB-3-BB@100/AhTs5s":{"id":"SB-3-BB-AhTs5s","board":"AhTs5s","oop":"SB","ip":"BB","pot":6,"iterations":260,"gapPct":0.08345987378817754,"file":"library/AhTs5s-646ee54fb43d.json"},"CO-2.5-BB@100/AhTs5s":{"id":"CO-2p5-BB-AhTs5s","board":"AhTs5s","oop":"BB","ip":"CO","pot":5.5,"iterations":320,"gapPct":0.08594844201097261,"file":"library/AhTs5s-646ee54fb43d.json"},"UTG-2-BB@100/AhTs5s":{"id":"UTG-2-BB-AhTs5s","board":"AhTs5s","oop":"BB","ip":"UTG","pot":4.5,"iterations":360,"gapPct":0.08932687760627969,"file":"library/AhTs5s-646ee54fb43d.json"},"HJ-2-BB@100/AhTs5s":{"id":"HJ-2-BB-AhTs5s","board":"AhTs5s","oop":"BB","ip":"HJ","pot":4.5,"iterations":380,"gapPct":0.08779764911873095,"file":"library/AhTs5s-646ee54fb43d.json"},"BTN-2.5-BB@100/AhTs5s":{"id":"BTN-2p5-BB-AhTs5s","board":"AhTs5s","oop":"BB","ip":"BTN","pot":5.5,"iterations":320,"gapPct":0.09030858208820446,"file":"library/AhTs5s-646ee54fb43d.json"},"SB-3-BB@100/8h7h6s":{"id":"SB-3-BB-8h7h6s","board":"8h7h6s","oop":"SB","ip":"BB","pot":6,"iterations":320,"gapPct":0.08969326604856785,"file":"library/8h7h6s-a1fa88b6aca5.json"},"CO-2.5-BB@100/8h7h6s":{"id":"CO-2p5-BB-8h7h6s","board":"8h7h6s","oop":"BB","ip":"CO","pot":5.5,"iterations":340,"gapPct":0.09251383491834822,"file":"library/8h7h6s-a1fa88b6aca5.json"},"UTG-2-BB@100/8h7h6s":{"id":"UTG-2-BB-8h7h6s","board":"8h7h6s","oop":"BB","ip":"UTG","pot":4.5,"iterations":320,"gapPct":0.0949783486059477,"file":"library/8h7h6s-a1fa88b6aca5.json"},"HJ-2-BB@100/8h7h6s":{"id":"HJ-2-BB-8h7h6s","board":"8h7h6s","oop":"BB","ip":"HJ","pot":4.5,"iterations":340,"gapPct":0.08742711374518605,"file":"library/8h7h6s-a1fa88b6aca5.json"},"BTN-2.5-BB@100/8h7h6s":{"id":"BTN-2p5-BB-8h7h6s","board":"8h7h6s","oop":"BB","ip":"BTN","pot":5.5,"iterations":320,"gapPct":0.09139088061905322,"file":"library/8h7h6s-a1fa88b6aca5.json"},"SB-3-BB@100/KhKs5c":{"id":"SB-3-BB-KhKs5c","board":"KhKs5c","oop":"SB","ip":"BB","pot":6,"iterations":320,"gapPct":0.08350728511143934,"file":"library/KhKs5c-65d31f0506d9.json"},"CO-2.5-BB@100/KhKs5c":{"id":"CO-2p5-BB-KhKs5c","board":"KhKs5c","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.08741440372694864,"file":"library/KhKs5c-65d31f0506d9.json"},"UTG-2-BB@100/KhKs5c":{"id":"UTG-2-BB-KhKs5c","board":"KhKs5c","oop":"BB","ip":"UTG","pot":4.5,"iterations":400,"gapPct":0.09071410228072008,"file":"library/KhKs5c-65d31f0506d9.json"},"HJ-2-BB@100/KhKs5c":{"id":"HJ-2-BB-KhKs5c","board":"KhKs5c","oop":"BB","ip":"HJ","pot":4.5,"iterations":380,"gapPct":0.08594981013133236,"file":"library/KhKs5c-65d31f0506d9.json"},"BTN-2.5-BB@100/KhKs5c":{"id":"BTN-2p5-BB-KhKs5c","board":"KhKs5c","oop":"BB","ip":"BTN","pot":5.5,"iterations":460,"gapPct":0.09247037823180754,"file":"library/KhKs5c-65d31f0506d9.json"},"SB-3-BB@100/Qh9h4h":{"id":"SB-3-BB-Qh9h4h","board":"Qh9h4h","oop":"SB","ip":"BB","pot":6,"iterations":440,"gapPct":0.08863731674960175,"file":"library/Qh9h4h-47b6dfaee5c8.json"},"CO-2.5-BB@100/Qh9h4h":{"id":"CO-2p5-BB-Qh9h4h","board":"Qh9h4h","oop":"BB","ip":"CO","pot":5.5,"iterations":380,"gapPct":0.09127698482056927,"file":"library/Qh9h4h-47b6dfaee5c8.json"},"UTG-2-BB@100/Qh9h4h":{"id":"UTG-2-BB-Qh9h4h","board":"Qh9h4h","oop":"BB","ip":"UTG","pot":4.5,"iterations":360,"gapPct":0.09156841712260302,"file":"library/Qh9h4h-47b6dfaee5c8.json"},"HJ-2-BB@100/Qh9h4h":{"id":"HJ-2-BB-Qh9h4h","board":"Qh9h4h","oop":"BB","ip":"HJ","pot":4.5,"iterations":360,"gapPct":0.08976311933246439,"file":"library/Qh9h4h-47b6dfaee5c8.json"},"BTN-2.5-BB@100/Qh9h4h":{"id":"BTN-2p5-BB-Qh9h4h","board":"Qh9h4h","oop":"BB","ip":"BTN","pot":5.5,"iterations":380,"gapPct":0.08970055273328605,"file":"library/Qh9h4h-47b6dfaee5c8.json"},"SB-3-BB@100/AhKsQc":{"id":"SB-3-BB-AhKsQc","board":"AhKsQc","oop":"SB","ip":"BB","pot":6,"iterations":320,"gapPct":0.09259233483723077,"file":"library/AhKsQc-a6e120cd8bcf.json"},"CO-2.5-BB@100/AhKsQc":{"id":"CO-2p5-BB-AhKsQc","board":"AhKsQc","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.08764852467667864,"file":"library/AhKsQc-a6e120cd8bcf.json"},"UTG-2-BB@100/AhKsQc":{"id":"UTG-2-BB-AhKsQc","board":"AhKsQc","oop":"BB","ip":"UTG","pot":4.5,"iterations":320,"gapPct":0.0856364302594158,"file":"library/AhKsQc-a6e120cd8bcf.json"},"HJ-2-BB@100/AhKsQc":{"id":"HJ-2-BB-AhKsQc","board":"AhKsQc","oop":"BB","ip":"HJ","pot":4.5,"iterations":320,"gapPct":0.08918993257246556,"file":"library/AhKsQc-a6e120cd8bcf.json"},"BTN-2.5-BB@100/AhKsQc":{"id":"BTN-2p5-BB-AhKsQc","board":"AhKsQc","oop":"BB","ip":"BTN","pot":5.5,"iterations":460,"gapPct":0.04885043311504411,"file":"library/AhKsQc-a6e120cd8bcf.json"},"SB-3-BB@100/Kh7s2c":{"id":"SB-3-BB-Kh7s2c","board":"Kh7s2c","oop":"SB","ip":"BB","pot":6,"iterations":380,"gapPct":0.08910098687193908,"file":"library/Kh7s2c-e6dc25480acb.json"},"CO-2.5-BB@100/Kh7s2c":{"id":"CO-2p5-BB-Kh7s2c","board":"Kh7s2c","oop":"BB","ip":"CO","pot":5.5,"iterations":320,"gapPct":0.09264256800603751,"file":"library/Kh7s2c-e6dc25480acb.json"},"UTG-2-BB@100/Kh7s2c":{"id":"UTG-2-BB-Kh7s2c","board":"Kh7s2c","oop":"BB","ip":"UTG","pot":4.5,"iterations":340,"gapPct":0.0902538682107274,"file":"library/Kh7s2c-e6dc25480acb.json"},"HJ-2-BB@100/Kh7s2c":{"id":"HJ-2-BB-Kh7s2c","board":"Kh7s2c","oop":"BB","ip":"HJ","pot":4.5,"iterations":320,"gapPct":0.09020681390363469,"file":"library/Kh7s2c-e6dc25480acb.json"},"BTN-2.5-BB@100/Kh7s2c":{"id":"BTN-2p5-BB-Kh7s2c","board":"Kh7s2c","oop":"BB","ip":"BTN","pot":5.5,"iterations":340,"gapPct":0.09452554700627447,"file":"library/Kh7s2c-e6dc25480acb.json"},"SB-3-BB@100/Qh8s3c":{"id":"SB-3-BB-Qh8s3c","board":"Qh8s3c","oop":"SB","ip":"BB","pot":6,"iterations":440,"gapPct":0.08789907134871822,"file":"library/Qh8s3c-e788d67722f0.json"},"CO-2.5-BB@100/Qh8s3c":{"id":"CO-2p5-BB-Qh8s3c","board":"Qh8s3c","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.0863661992090819,"file":"library/Qh8s3c-e788d67722f0.json"},"UTG-2-BB@100/Qh8s3c":{"id":"UTG-2-BB-Qh8s3c","board":"Qh8s3c","oop":"BB","ip":"UTG","pot":4.5,"iterations":340,"gapPct":0.08432183064428994,"file":"library/Qh8s3c-e788d67722f0.json"},"HJ-2-BB@100/Qh8s3c":{"id":"HJ-2-BB-Qh8s3c","board":"Qh8s3c","oop":"BB","ip":"HJ","pot":4.5,"iterations":340,"gapPct":0.08873067976835872,"file":"library/Qh8s3c-e788d67722f0.json"},"BTN-2.5-BB@100/Qh8s3c":{"id":"BTN-2p5-BB-Qh8s3c","board":"Qh8s3c","oop":"BB","ip":"BTN","pot":5.5,"iterations":380,"gapPct":0.08825927131608538,"file":"library/Qh8s3c-e788d67722f0.json"},"SB-3-BB@100/AhJs4c":{"id":"SB-3-BB-AhJs4c","board":"AhJs4c","oop":"SB","ip":"BB","pot":6,"iterations":220,"gapPct":0.09380928883623481,"file":"library/AhJs4c-e24170dfd21d.json"},"CO-2.5-BB@100/AhJs4c":{"id":"CO-2p5-BB-AhJs4c","board":"AhJs4c","oop":"BB","ip":"CO","pot":5.5,"iterations":360,"gapPct":0.08752185193713448,"file":"library/AhJs4c-e24170dfd21d.json"},"UTG-2-BB@100/AhJs4c":{"id":"UTG-2-BB-AhJs4c","board":"AhJs4c","oop":"BB","ip":"UTG","pot":4.5,"iterations":340,"gapPct":0.09334563788192035,"file":"library/AhJs4c-e24170dfd21d.json"},"HJ-2-BB@100/AhJs4c":{"id":"HJ-2-BB-AhJs4c","board":"AhJs4c","oop":"BB","ip":"HJ","pot":4.5,"iterations":340,"gapPct":0.09130957006368383,"file":"library/AhJs4c-e24170dfd21d.json"},"BTN-2.5-BB@100/AhJs4c":{"id":"BTN-2p5-BB-AhJs4c","board":"AhJs4c","oop":"BB","ip":"BTN","pot":5.5,"iterations":360,"gapPct":0.09179524664517254,"file":"library/AhJs4c-e24170dfd21d.json"},"SB-3-BB@100/Jh8s5c":{"id":"SB-3-BB-Jh8s5c","board":"Jh8s5c","oop":"SB","ip":"BB","pot":6,"iterations":380,"gapPct":0.09435206176420992,"file":"library/Jh8s5c-9964bb508ff9.json"},"CO-2.5-BB@100/Jh8s5c":{"id":"CO-2p5-BB-Jh8s5c","board":"Jh8s5c","oop":"BB","ip":"CO","pot":5.5,"iterations":320,"gapPct":0.08784318937668462,"file":"library/Jh8s5c-9964bb508ff9.json"},"UTG-2-BB@100/Jh8s5c":{"id":"UTG-2-BB-Jh8s5c","board":"Jh8s5c","oop":"BB","ip":"UTG","pot":4.5,"iterations":360,"gapPct":0.09010396175648126,"file":"library/Jh8s5c-9964bb508ff9.json"},"HJ-2-BB@100/Jh8s5c":{"id":"HJ-2-BB-Jh8s5c","board":"Jh8s5c","oop":"BB","ip":"HJ","pot":4.5,"iterations":360,"gapPct":0.0860567618463944,"file":"library/Jh8s5c-9964bb508ff9.json"},"BTN-2.5-BB@100/Jh8s5c":{"id":"BTN-2p5-BB-Jh8s5c","board":"Jh8s5c","oop":"BB","ip":"BTN","pot":5.5,"iterations":320,"gapPct":0.09485116578992506,"file":"library/Jh8s5c-9964bb508ff9.json"}}};
+
+</script>
+  <script>
+// GTOpen for RiverLab. Apache 2.0. See SolverNotices for source, modifications and licenses.
+globalThis.SolverBinary={"file":"solver-47c1a17ed14d.wasm"};
+globalThis.SolverNotices="Uml2ZXJMYWIgfCBUaGlyZC1wYXJ0eSBzb2Z0d2FyZSBub3RpY2VzIGZvciBndG9wZW4ud2FzbQo9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KClRoZSBmb2xsb3dpbmcgbm90aWNlcyBhcHBseSB0byB0aGVpciByZXNwZWN0aXZlIGNvbXBvbmVudHMuIFRoZSBzb2x2ZXIsCnRoZSBhcHBsaWNhdGlvbiBpbnRlcmZhY2UgYW5kIHRoZSB0cmFpbmluZyByYW5nZXMgaGF2ZSBzZXBhcmF0ZSBvcmlnaW5zLgpUaGUgbGljZW5zZXMgYmVsb3cgZG8gbm90IGdyYW50IHJpZ2h0cyB0byB1bnJlbGF0ZWQgdHJhaW5pbmcgZGF0YXNldHMuCgoxLiBHVE9wZW4gc29sdmVyIDAuMS4wIHwgQXBhY2hlIExpY2Vuc2UgMi4wCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCkdUT3BlbiwgYnkgTWF0dGhld1BEaW5nbGUgYW5kIGNvbnRyaWJ1dG9ycy4KaHR0cHM6Ly9naXRodWIuY29tL01hdHRoZXdQRGluZ2xlL0dUT3Blbi90cmVlLzQ5YTA0NDg5ODhiNTNhN2JlYTU1MTA3NWExNzc3YzJhYWYxODFiNjQKQ29tcG9uZW50OiBjcmF0ZXMvc29sdmVyLiBUaGUgY29tcGxldGUgQXBhY2hlIExpY2Vuc2UgaXMgaW4gc2VjdGlvbiA1LgoKUml2ZXJMYWIgbW9kaWZpY2F0aW9uIG5vdGljZQpSaXZlckxhYiBhZGFwdGVkIHRoZSBzb2x2ZXIgY3JhdGUgbWFuaWZlc3QgYW5kIGFsbG9jYXRvciBjb25maWd1cmF0aW9uCmZvciB0aGUgdGFyZ2V0LWRlZmF1bHQgUnVzdCBhbGxvY2F0b3IuIFJpdmVyTGFiIGFkZGVkIGEgV2ViQXNzZW1ibHkKaW50ZXJmYWNlIGZvciBoZWFkcy11cCBjYXNoLWdhbWUgdHVybiBhbmQgcml2ZXIgY2FsY3VsYXRpb25zIGluIGEgc2luZ2xlCndvcmtlci4gVGhlIGludGVyZmFjZSB1c2VzIEpTT04gYnVmZmVycywgYm91bmRzIHRoZSBpbnB1dCwgdHJlZSwgbWVtb3J5CmVzdGltYXRlIGFuZCBpdGVyYXRpb24gY291bnQsIGFuZCByZXBvcnRzIGFjdGlvbnMgb24gdGhlIHN0YXJ0aW5nIHN0cmVldC4KSXQgZHJpdmVzIHNvbHZlciBpdGVyYXRpb25zIGRpcmVjdGx5IHdpdGhvdXQgcmVseWluZyBvbiBhIGhvc3Qgd2FsbCBjbG9jay4KVGhlIGJ1aWxkIHRhcmdldHMgd2FzbTMyLXVua25vd24tdW5rbm93biB3aXRoIEdQVSBmZWF0dXJlcyBkaXNhYmxlZC4KVGhlIFJpdmVyTGFiIGludGVyZmFjZSBpcyBtYWludGFpbmVkIHNlcGFyYXRlbHkgZnJvbSB1cHN0cmVhbSBHVE9wZW4uCgoyLiBSdXN0IHBhY2thZ2UgZGVwZW5kZW5jaWVzCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KClBhY2thZ2UsIHZlcnNpb24sIHVwc3RyZWFtIGxpY2Vuc2UgZXhwcmVzc2lvbiBhbmQgY3JlZGl0ZWQgYXV0aG9ycyB3aGVyZQpsaXN0ZWQgaW4gdGhlIHBhY2thZ2UgbWFuaWZlc3QuIFRoZSBNSVQgb3B0aW9uIGlzIHVzZWQgd2hlcmUgb2ZmZXJlZC4KVW5pY29kZSBkYXRhIGluIHVuaWNvZGUtaWRlbnQgYWxzbyBjYXJyaWVzIHRoZSBVbmljb2RlIExpY2Vuc2UgdjMuClRoZSBsaXN0IGluY2x1ZGVzIGJ1aWxkLXRpbWUgbWFjcm9zIGZvciBjb21wbGV0ZW5lc3MuIFRoZSBtYWNPUy1vbmx5CmxpYmMgZGVwZW5kZW5jeSBvZiB0aGUgc29sdmVyIGlzIGluYWN0aXZlIGZvciB0aGlzIHRhcmdldC4KUGFja2FnZSBzb3VyY2VzOiBodHRwczovL2NyYXRlcy5pby9jcmF0ZXMvPHBhY2thZ2U+Lzx2ZXJzaW9uPgoKICBjcm9zc2JlYW0tZGVxdWUgMC44LjYgICAgTUlUIE9SIEFwYWNoZS0yLjAKICBjcm9zc2JlYW0tZXBvY2ggMC45LjE4ICAgIE1JVCBPUiBBcGFjaGUtMi4wCiAgY3Jvc3NiZWFtLXV0aWxzIDAuOC4yMSAgICBNSVQgT1IgQXBhY2hlLTIuMAogIGVpdGhlciAxLjE2LjAgICAgTUlUIE9SIEFwYWNoZS0yLjAKICBpdG9hIDEuMC4xOCAgICBNSVQgT1IgQXBhY2hlLTIuMCAgICBEYXZpZCBUb2xuYXkKICBtZW1jaHIgMi44LjEgICAgVW5saWNlbnNlIE9SIE1JVCAgICBBbmRyZXcgR2FsbGFudCwgYmx1c3MKICBwcm9jLW1hY3JvMiAxLjAuMTA2ICAgIE1JVCBPUiBBcGFjaGUtMi4wICAgIERhdmlkIFRvbG5heSwgQWxleCBDcmljaHRvbgogIHF1b3RlIDEuMC40NSAgICBNSVQgT1IgQXBhY2hlLTIuMCAgICBEYXZpZCBUb2xuYXkKICByYXlvbiAxLjEyLjAgICAgTUlUIE9SIEFwYWNoZS0yLjAKICByYXlvbi1jb3JlIDEuMTMuMCAgICBNSVQgT1IgQXBhY2hlLTIuMAogIHNlcmRlIDEuMC4yMjggICAgTUlUIE9SIEFwYWNoZS0yLjAgICAgRXJpY2sgVHJ5emVsYWFyLCBEYXZpZCBUb2xuYXkKICBzZXJkZV9jb3JlIDEuMC4yMjggICAgTUlUIE9SIEFwYWNoZS0yLjAgICAgRXJpY2sgVHJ5emVsYWFyLCBEYXZpZCBUb2xuYXkKICBzZXJkZV9kZXJpdmUgMS4wLjIyOCAgICBNSVQgT1IgQXBhY2hlLTIuMCAgICBFcmljayBUcnl6ZWxhYXIsIERhdmlkIFRvbG5heQogIHNlcmRlX2pzb24gMS4wLjE1MCAgICBNSVQgT1IgQXBhY2hlLTIuMCAgICBFcmljayBUcnl6ZWxhYXIsIERhdmlkIFRvbG5heQogIHN5biAyLjAuMTE3ICAgIE1JVCBPUiBBcGFjaGUtMi4wICAgIERhdmlkIFRvbG5heQogIHVuaWNvZGUtaWRlbnQgMS4wLjI0ICAgIChNSVQgT1IgQXBhY2hlLTIuMCkgQU5EIFVuaWNvZGUtMy4wICAgIERhdmlkIFRvbG5heQogIHptaWogMS4wLjIxICAgIE1JVCAgICBEYXZpZCBUb2xuYXkKClRoZSBvcHRpb25hbCBsZXhpY2FsIG1vZHVsZSBvZiBzZXJkZV9qc29uIGlzIGRlcml2ZWQgZnJvbSBsZXhpY2FsLApjb3B5cmlnaHQgQWxleGFuZGVyIEh1c3phZ2gsIE1JVCBvciBBcGFjaGUtMi4wLgoKMy4gUnVzdCBzdGFuZGFyZCBsaWJyYXJ5IGFuZCB0YXJnZXQgcnVudGltZQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpSdXN0IDEuMTAwLjEgfCBodHRwczovL2dpdGh1Yi5jb20vcnVzdC1sYW5nL3J1c3QvdHJlZS8yMGRkZDAxNzE2YTg3YzBmY2YwNmFlNDc1MmQ4NWE0YWJjMTViY2RmClRoZSBNSVQgbGljZW5zZSBhcHBsaWVzIHRvIHRoZSBkdWFsLWxpY2Vuc2VkIFJ1c3QgY29kZSBpbiB0aGlzIGJ1aWxkLgpUaGUgdGFyZ2V0IGFuZCBidWlsZCB0b29sY2hhaW4gY29udGFpbiBtb3JlIGNvbXBvbmVudHMgdGhhbiB0aGUgbGlua2VkCnByb2dyYW0uIFJlbGV2YW50IHJ1bnRpbWUgbm90aWNlcyBhcmUgaW5jbHVkZWQgZm9yIGNvbXBsZXRlbmVzcy4KCkNvcHlyaWdodCAoYykgVGhlIFJ1c3QgUHJvamVjdCBDb250cmlidXRvcnMKVGhlIFJ1c3QgUHJvamVjdCBEZXZlbG9wZXJzIChodHRwczovL3RoYW5rcy5ydXN0LWxhbmcub3JnKQpCYWNrdHJhY2U6IENvcHlyaWdodCAoYykgMjAxNCBBbGV4IENyaWNodG9uCnN0ZDo6c3luYzo6bXBtYzogQ29weXJpZ2h0IChjKSAyMDE5IFRoZSBDcm9zc2JlYW0gUHJvamVjdCBEZXZlbG9wZXJzClVuaWNvZGUgZGF0YTogQ29weXJpZ2h0IMKpIDE5OTEtMjAyNCBVbmljb2RlLCBJbmMuCkNvbXBpbGVyIHJ1bnRpbWUgcG9ydGlvbnM6IENvcHlyaWdodCAoYykgMjAwMy0yMDE5IFVuaXZlcnNpdHkgb2YgSWxsaW5vaXMKYXQgVXJiYW5hLUNoYW1wYWlnbi4gQXBhY2hlLTIuMCBXSVRIIExMVk0tZXhjZXB0aW9uLCBhcyBhcHBsaWNhYmxlLgpUYXJnZXQgYWxsb2NhdG9yOiBkbG1hbGxvYy4gSGFzaCB0YWJsZSBpbXBsZW1lbnRhdGlvbjogaGFzaGJyb3duLgpTZWUgc2VjdGlvbnMgNCB0aHJvdWdoIDYgZm9yIGxpY2Vuc2UgdGV4dHMgYW5kIHRoZSBMTFZNIGV4Y2VwdGlvbi4KCjQuMSBNSVQgTGljZW5zZQotLS0tLS0tLS0tLS0tLS0KCmNyb3NzYmVhbS1kZXF1ZSAwLjguNgpjcm9zc2JlYW0tZXBvY2ggMC45LjE4CmNyb3NzYmVhbS11dGlscyAwLjguMjEKClRoZSBNSVQgTGljZW5zZSAoTUlUKQoKQ29weXJpZ2h0IChjKSAyMDE5IFRoZSBDcm9zc2JlYW0gUHJvamVjdCBEZXZlbG9wZXJzCgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55CnBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQKZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsIGluIHRoZQpTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dApsaW1pdGF0aW9uIHRoZSByaWdodHMgdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLApwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbCBjb3BpZXMgb2YKdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUKaXMgZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcKY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlCnNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMKb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YKQU5ZIEtJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRApUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEKUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UClNIQUxMIFRIRSBBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZCkNMQUlNLCBEQU1BR0VTIE9SIE9USEVSIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04KT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sIE9VVCBPRiBPUgpJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIKREVBTElOR1MgSU4gVEhFIFNPRlRXQVJFLgoKNC4yIE1JVCBMaWNlbnNlCi0tLS0tLS0tLS0tLS0tLQoKZWl0aGVyIDEuMTYuMAoKQ29weXJpZ2h0IChjKSAyMDE1CgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55CnBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQKZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsIGluIHRoZQpTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dApsaW1pdGF0aW9uIHRoZSByaWdodHMgdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLApwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbCBjb3BpZXMgb2YKdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUKaXMgZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcKY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlCnNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMKb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YKQU5ZIEtJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRApUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEKUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UClNIQUxMIFRIRSBBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZCkNMQUlNLCBEQU1BR0VTIE9SIE9USEVSIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04KT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sIE9VVCBPRiBPUgpJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIKREVBTElOR1MgSU4gVEhFIFNPRlRXQVJFLgoKNC4zIE1JVCBMaWNlbnNlCi0tLS0tLS0tLS0tLS0tLQoKaXRvYSAxLjAuMTgKcHJvYy1tYWNybzIgMS4wLjEwNgpxdW90ZSAxLjAuNDUKc2VyZGUgMS4wLjIyOApzZXJkZV9jb3JlIDEuMC4yMjgKc2VyZGVfZGVyaXZlIDEuMC4yMjgKc2VyZGVfanNvbiAxLjAuMTUwCnN5biAyLjAuMTE3CnVuaWNvZGUtaWRlbnQgMS4wLjI0CnptaWogMS4wLjIxCgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55CnBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQKZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsIGluIHRoZQpTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dApsaW1pdGF0aW9uIHRoZSByaWdodHMgdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLApwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbCBjb3BpZXMgb2YKdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUKaXMgZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcKY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlCnNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMKb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YKQU5ZIEtJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRApUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEKUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UClNIQUxMIFRIRSBBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZCkNMQUlNLCBEQU1BR0VTIE9SIE9USEVSIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04KT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sIE9VVCBPRiBPUgpJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIKREVBTElOR1MgSU4gVEhFIFNPRlRXQVJFLgoKNC40IE1JVCBMaWNlbnNlCi0tLS0tLS0tLS0tLS0tLQoKbWVtY2hyIDIuOC4xCgpUaGUgTUlUIExpY2Vuc2UgKE1JVCkKCkNvcHlyaWdodCAoYykgMjAxNSBBbmRyZXcgR2FsbGFudAoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueSBwZXJzb24gb2J0YWluaW5nIGEgY29weQpvZiB0aGlzIHNvZnR3YXJlIGFuZCBhc3NvY2lhdGVkIGRvY3VtZW50YXRpb24gZmlsZXMgKHRoZSAiU29mdHdhcmUiKSwgdG8gZGVhbAppbiB0aGUgU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQgbGltaXRhdGlvbiB0aGUgcmlnaHRzCnRvIHVzZSwgY29weSwgbW9kaWZ5LCBtZXJnZSwgcHVibGlzaCwgZGlzdHJpYnV0ZSwgc3VibGljZW5zZSwgYW5kL29yIHNlbGwKY29waWVzIG9mIHRoZSBTb2Z0d2FyZSwgYW5kIHRvIHBlcm1pdCBwZXJzb25zIHRvIHdob20gdGhlIFNvZnR3YXJlIGlzCmZ1cm5pc2hlZCB0byBkbyBzbywgc3ViamVjdCB0byB0aGUgZm9sbG93aW5nIGNvbmRpdGlvbnM6CgpUaGUgYWJvdmUgY29weXJpZ2h0IG5vdGljZSBhbmQgdGhpcyBwZXJtaXNzaW9uIG5vdGljZSBzaGFsbCBiZSBpbmNsdWRlZCBpbgphbGwgY29waWVzIG9yIHN1YnN0YW50aWFsIHBvcnRpb25zIG9mIHRoZSBTb2Z0d2FyZS4KClRIRSBTT0ZUV0FSRSBJUyBQUk9WSURFRCAiQVMgSVMiLCBXSVRIT1VUIFdBUlJBTlRZIE9GIEFOWSBLSU5ELCBFWFBSRVNTIE9SCklNUExJRUQsIElOQ0xVRElORyBCVVQgTk9UIExJTUlURUQgVE8gVEhFIFdBUlJBTlRJRVMgT0YgTUVSQ0hBTlRBQklMSVRZLApGSVRORVNTIEZPUiBBIFBBUlRJQ1VMQVIgUFVSUE9TRSBBTkQgTk9OSU5GUklOR0VNRU5ULiBJTiBOTyBFVkVOVCBTSEFMTCBUSEUKQVVUSE9SUyBPUiBDT1BZUklHSFQgSE9MREVSUyBCRSBMSUFCTEUgRk9SIEFOWSBDTEFJTSwgREFNQUdFUyBPUiBPVEhFUgpMSUFCSUxJVFksIFdIRVRIRVIgSU4gQU4gQUNUSU9OIE9GIENPTlRSQUNULCBUT1JUIE9SIE9USEVSV0lTRSwgQVJJU0lORyBGUk9NLApPVVQgT0YgT1IgSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBTT0ZUV0FSRSBPUiBUSEUgVVNFIE9SIE9USEVSIERFQUxJTkdTIElOClRIRSBTT0ZUV0FSRS4KCjQuNSBNSVQgTGljZW5zZQotLS0tLS0tLS0tLS0tLS0KCnJheW9uIDEuMTIuMApyYXlvbi1jb3JlIDEuMTMuMAoKQ29weXJpZ2h0IChjKSAyMDEwIFRoZSBSdXN0IFByb2plY3QgRGV2ZWxvcGVycwoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueQpwZXJzb24gb2J0YWluaW5nIGEgY29weSBvZiB0aGlzIHNvZnR3YXJlIGFuZCBhc3NvY2lhdGVkCmRvY3VtZW50YXRpb24gZmlsZXMgKHRoZSAiU29mdHdhcmUiKSwgdG8gZGVhbCBpbiB0aGUKU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQKbGltaXRhdGlvbiB0aGUgcmlnaHRzIHRvIHVzZSwgY29weSwgbW9kaWZ5LCBtZXJnZSwKcHVibGlzaCwgZGlzdHJpYnV0ZSwgc3VibGljZW5zZSwgYW5kL29yIHNlbGwgY29waWVzIG9mCnRoZSBTb2Z0d2FyZSwgYW5kIHRvIHBlcm1pdCBwZXJzb25zIHRvIHdob20gdGhlIFNvZnR3YXJlCmlzIGZ1cm5pc2hlZCB0byBkbyBzbywgc3ViamVjdCB0byB0aGUgZm9sbG93aW5nCmNvbmRpdGlvbnM6CgpUaGUgYWJvdmUgY29weXJpZ2h0IG5vdGljZSBhbmQgdGhpcyBwZXJtaXNzaW9uIG5vdGljZQpzaGFsbCBiZSBpbmNsdWRlZCBpbiBhbGwgY29waWVzIG9yIHN1YnN0YW50aWFsIHBvcnRpb25zCm9mIHRoZSBTb2Z0d2FyZS4KClRIRSBTT0ZUV0FSRSBJUyBQUk9WSURFRCAiQVMgSVMiLCBXSVRIT1VUIFdBUlJBTlRZIE9GCkFOWSBLSU5ELCBFWFBSRVNTIE9SIElNUExJRUQsIElOQ0xVRElORyBCVVQgTk9UIExJTUlURUQKVE8gVEhFIFdBUlJBTlRJRVMgT0YgTUVSQ0hBTlRBQklMSVRZLCBGSVRORVNTIEZPUiBBClBBUlRJQ1VMQVIgUFVSUE9TRSBBTkQgTk9OSU5GUklOR0VNRU5ULiBJTiBOTyBFVkVOVApTSEFMTCBUSEUgQVVUSE9SUyBPUiBDT1BZUklHSFQgSE9MREVSUyBCRSBMSUFCTEUgRk9SIEFOWQpDTEFJTSwgREFNQUdFUyBPUiBPVEhFUiBMSUFCSUxJVFksIFdIRVRIRVIgSU4gQU4gQUNUSU9OCk9GIENPTlRSQUNULCBUT1JUIE9SIE9USEVSV0lTRSwgQVJJU0lORyBGUk9NLCBPVVQgT0YgT1IKSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBTT0ZUV0FSRSBPUiBUSEUgVVNFIE9SIE9USEVSCkRFQUxJTkdTIElOIFRIRSBTT0ZUV0FSRS4KCjQuNiBNSVQgTGljZW5zZQotLS0tLS0tLS0tLS0tLS0KClJ1c3Qgc3lzcm9vdCAvIGNmZy1pZi0xLjAuNApSdXN0IHN5c3Jvb3QgLyBkbG1hbGxvYy0wLjIuMTQKUnVzdCBzeXNyb290IC8gcnVzdGMtZGVtYW5nbGUtMC4xLjI4CgpDb3B5cmlnaHQgKGMpIDIwMTQgQWxleCBDcmljaHRvbgoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueQpwZXJzb24gb2J0YWluaW5nIGEgY29weSBvZiB0aGlzIHNvZnR3YXJlIGFuZCBhc3NvY2lhdGVkCmRvY3VtZW50YXRpb24gZmlsZXMgKHRoZSAiU29mdHdhcmUiKSwgdG8gZGVhbCBpbiB0aGUKU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQKbGltaXRhdGlvbiB0aGUgcmlnaHRzIHRvIHVzZSwgY29weSwgbW9kaWZ5LCBtZXJnZSwKcHVibGlzaCwgZGlzdHJpYnV0ZSwgc3VibGljZW5zZSwgYW5kL29yIHNlbGwgY29waWVzIG9mCnRoZSBTb2Z0d2FyZSwgYW5kIHRvIHBlcm1pdCBwZXJzb25zIHRvIHdob20gdGhlIFNvZnR3YXJlCmlzIGZ1cm5pc2hlZCB0byBkbyBzbywgc3ViamVjdCB0byB0aGUgZm9sbG93aW5nCmNvbmRpdGlvbnM6CgpUaGUgYWJvdmUgY29weXJpZ2h0IG5vdGljZSBhbmQgdGhpcyBwZXJtaXNzaW9uIG5vdGljZQpzaGFsbCBiZSBpbmNsdWRlZCBpbiBhbGwgY29waWVzIG9yIHN1YnN0YW50aWFsIHBvcnRpb25zCm9mIHRoZSBTb2Z0d2FyZS4KClRIRSBTT0ZUV0FSRSBJUyBQUk9WSURFRCAiQVMgSVMiLCBXSVRIT1VUIFdBUlJBTlRZIE9GCkFOWSBLSU5ELCBFWFBSRVNTIE9SIElNUExJRUQsIElOQ0xVRElORyBCVVQgTk9UIExJTUlURUQKVE8gVEhFIFdBUlJBTlRJRVMgT0YgTUVSQ0hBTlRBQklMSVRZLCBGSVRORVNTIEZPUiBBClBBUlRJQ1VMQVIgUFVSUE9TRSBBTkQgTk9OSU5GUklOR0VNRU5ULiBJTiBOTyBFVkVOVApTSEFMTCBUSEUgQVVUSE9SUyBPUiBDT1BZUklHSFQgSE9MREVSUyBCRSBMSUFCTEUgRk9SIEFOWQpDTEFJTSwgREFNQUdFUyBPUiBPVEhFUiBMSUFCSUxJVFksIFdIRVRIRVIgSU4gQU4gQUNUSU9OCk9GIENPTlRSQUNULCBUT1JUIE9SIE9USEVSV0lTRSwgQVJJU0lORyBGUk9NLCBPVVQgT0YgT1IKSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBTT0ZUV0FSRSBPUiBUSEUgVVNFIE9SIE9USEVSCkRFQUxJTkdTIElOIFRIRSBTT0ZUV0FSRS4KCjQuNyBNSVQgTGljZW5zZQotLS0tLS0tLS0tLS0tLS0KClJ1c3Qgc3lzcm9vdCAvIGhhc2hicm93bi0wLjE3LjEKCkNvcHlyaWdodCAoYykgMjAxNiBBbWFuaWV1IGQnQW50cmFzCgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55CnBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQKZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsIGluIHRoZQpTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dApsaW1pdGF0aW9uIHRoZSByaWdodHMgdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLApwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbCBjb3BpZXMgb2YKdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUKaXMgZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcKY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlCnNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMKb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YKQU5ZIEtJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRApUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEKUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UClNIQUxMIFRIRSBBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZCkNMQUlNLCBEQU1BR0VTIE9SIE9USEVSIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04KT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sIE9VVCBPRiBPUgpJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIKREVBTElOR1MgSU4gVEhFIFNPRlRXQVJFLgoKNC44IE1JVCBMaWNlbnNlCi0tLS0tLS0tLS0tLS0tLQoKUnVzdCBzeXNyb290IC8gbGliYy0wLjIuMTg5CgpDb3B5cmlnaHQgKGMpIFRoZSBSdXN0IFByb2plY3QgRGV2ZWxvcGVycwoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueQpwZXJzb24gb2J0YWluaW5nIGEgY29weSBvZiB0aGlzIHNvZnR3YXJlIGFuZCBhc3NvY2lhdGVkCmRvY3VtZW50YXRpb24gZmlsZXMgKHRoZSAiU29mdHdhcmUiKSwgdG8gZGVhbCBpbiB0aGUKU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQKbGltaXRhdGlvbiB0aGUgcmlnaHRzIHRvIHVzZSwgY29weSwgbW9kaWZ5LCBtZXJnZSwKcHVibGlzaCwgZGlzdHJpYnV0ZSwgc3VibGljZW5zZSwgYW5kL29yIHNlbGwgY29waWVzIG9mCnRoZSBTb2Z0d2FyZSwgYW5kIHRvIHBlcm1pdCBwZXJzb25zIHRvIHdob20gdGhlIFNvZnR3YXJlCmlzIGZ1cm5pc2hlZCB0byBkbyBzbywgc3ViamVjdCB0byB0aGUgZm9sbG93aW5nCmNvbmRpdGlvbnM6CgpUaGUgYWJvdmUgY29weXJpZ2h0IG5vdGljZSBhbmQgdGhpcyBwZXJtaXNzaW9uIG5vdGljZQpzaGFsbCBiZSBpbmNsdWRlZCBpbiBhbGwgY29waWVzIG9yIHN1YnN0YW50aWFsIHBvcnRpb25zCm9mIHRoZSBTb2Z0d2FyZS4KClRIRSBTT0ZUV0FSRSBJUyBQUk9WSURFRCAiQVMgSVMiLCBXSVRIT1VUIFdBUlJBTlRZIE9GCkFOWSBLSU5ELCBFWFBSRVNTIE9SIElNUExJRUQsIElOQ0xVRElORyBCVVQgTk9UIExJTUlURUQKVE8gVEhFIFdBUlJBTlRJRVMgT0YgTUVSQ0hBTlRBQklMSVRZLCBGSVRORVNTIEZPUiBBClBBUlRJQ1VMQVIgUFVSUE9TRSBBTkQgTk9OSU5GUklOR0VNRU5ULiBJTiBOTyBFVkVOVApTSEFMTCBUSEUgQVVUSE9SUyBPUiBDT1BZUklHSFQgSE9MREVSUyBCRSBMSUFCTEUgRk9SIEFOWQpDTEFJTSwgREFNQUdFUyBPUiBPVEhFUiBMSUFCSUxJVFksIFdIRVRIRVIgSU4gQU4gQUNUSU9OCk9GIENPTlRSQUNULCBUT1JUIE9SIE9USEVSV0lTRSwgQVJJU0lORyBGUk9NLCBPVVQgT0YgT1IKSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBTT0ZUV0FSRSBPUiBUSEUgVVNFIE9SIE9USEVSCkRFQUxJTkdTIElOIFRIRSBTT0ZUV0FSRS4KCjQuOSBNSVQgTGljZW5zZQotLS0tLS0tLS0tLS0tLS0KClJ1c3QgU3RhbmRhcmQgTGlicmFyeSAxLjEwMC4xCgpDb3B5cmlnaHQgKGMpIFRoZSBSdXN0IFByb2plY3QgQ29udHJpYnV0b3JzCgpQZXJtaXNzaW9uIGlzIGhlcmVieSBncmFudGVkLCBmcmVlIG9mIGNoYXJnZSwgdG8gYW55CnBlcnNvbiBvYnRhaW5pbmcgYSBjb3B5IG9mIHRoaXMgc29mdHdhcmUgYW5kIGFzc29jaWF0ZWQKZG9jdW1lbnRhdGlvbiBmaWxlcyAodGhlICJTb2Z0d2FyZSIpLCB0byBkZWFsIGluIHRoZQpTb2Z0d2FyZSB3aXRob3V0IHJlc3RyaWN0aW9uLCBpbmNsdWRpbmcgd2l0aG91dApsaW1pdGF0aW9uIHRoZSByaWdodHMgdG8gdXNlLCBjb3B5LCBtb2RpZnksIG1lcmdlLApwdWJsaXNoLCBkaXN0cmlidXRlLCBzdWJsaWNlbnNlLCBhbmQvb3Igc2VsbCBjb3BpZXMgb2YKdGhlIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUgU29mdHdhcmUKaXMgZnVybmlzaGVkIHRvIGRvIHNvLCBzdWJqZWN0IHRvIHRoZSBmb2xsb3dpbmcKY29uZGl0aW9uczoKClRoZSBhYm92ZSBjb3B5cmlnaHQgbm90aWNlIGFuZCB0aGlzIHBlcm1pc3Npb24gbm90aWNlCnNoYWxsIGJlIGluY2x1ZGVkIGluIGFsbCBjb3BpZXMgb3Igc3Vic3RhbnRpYWwgcG9ydGlvbnMKb2YgdGhlIFNvZnR3YXJlLgoKVEhFIFNPRlRXQVJFIElTIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YKQU5ZIEtJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRApUTyBUSEUgV0FSUkFOVElFUyBPRiBNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEKUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQuIElOIE5PIEVWRU5UClNIQUxMIFRIRSBBVVRIT1JTIE9SIENPUFlSSUdIVCBIT0xERVJTIEJFIExJQUJMRSBGT1IgQU5ZCkNMQUlNLCBEQU1BR0VTIE9SIE9USEVSIExJQUJJTElUWSwgV0hFVEhFUiBJTiBBTiBBQ1RJT04KT0YgQ09OVFJBQ1QsIFRPUlQgT1IgT1RIRVJXSVNFLCBBUklTSU5HIEZST00sIE9VVCBPRiBPUgpJTiBDT05ORUNUSU9OIFdJVEggVEhFIFNPRlRXQVJFIE9SIFRIRSBVU0UgT1IgT1RIRVIKREVBTElOR1MgSU4gVEhFIFNPRlRXQVJFLgoKNS4gQXBhY2hlIExpY2Vuc2UgMi4wIHwgR1RPcGVuIGFuZCBhcHBsaWNhYmxlIHJ1bnRpbWUgY29kZQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpBcGFjaGUgTGljZW5zZQogICAgICAgICAgICAgICAgICAgICAgICAgICBWZXJzaW9uIDIuMCwgSmFudWFyeSAyMDA0CiAgICAgICAgICAgICAgICAgICAgICAgIGh0dHA6Ly93d3cuYXBhY2hlLm9yZy9saWNlbnNlcy8KCiAgIFRFUk1TIEFORCBDT05ESVRJT05TIEZPUiBVU0UsIFJFUFJPRFVDVElPTiwgQU5EIERJU1RSSUJVVElPTgoKICAgMS4gRGVmaW5pdGlvbnMuCgogICAgICAiTGljZW5zZSIgc2hhbGwgbWVhbiB0aGUgdGVybXMgYW5kIGNvbmRpdGlvbnMgZm9yIHVzZSwgcmVwcm9kdWN0aW9uLAogICAgICBhbmQgZGlzdHJpYnV0aW9uIGFzIGRlZmluZWQgYnkgU2VjdGlvbnMgMSB0aHJvdWdoIDkgb2YgdGhpcyBkb2N1bWVudC4KCiAgICAgICJMaWNlbnNvciIgc2hhbGwgbWVhbiB0aGUgY29weXJpZ2h0IG93bmVyIG9yIGVudGl0eSBhdXRob3JpemVkIGJ5CiAgICAgIHRoZSBjb3B5cmlnaHQgb3duZXIgdGhhdCBpcyBncmFudGluZyB0aGUgTGljZW5zZS4KCiAgICAgICJMZWdhbCBFbnRpdHkiIHNoYWxsIG1lYW4gdGhlIHVuaW9uIG9mIHRoZSBhY3RpbmcgZW50aXR5IGFuZCBhbGwKICAgICAgb3RoZXIgZW50aXRpZXMgdGhhdCBjb250cm9sLCBhcmUgY29udHJvbGxlZCBieSwgb3IgYXJlIHVuZGVyIGNvbW1vbgogICAgICBjb250cm9sIHdpdGggdGhhdCBlbnRpdHkuIEZvciB0aGUgcHVycG9zZXMgb2YgdGhpcyBkZWZpbml0aW9uLAogICAgICAiY29udHJvbCIgbWVhbnMgKGkpIHRoZSBwb3dlciwgZGlyZWN0IG9yIGluZGlyZWN0LCB0byBjYXVzZSB0aGUKICAgICAgZGlyZWN0aW9uIG9yIG1hbmFnZW1lbnQgb2Ygc3VjaCBlbnRpdHksIHdoZXRoZXIgYnkgY29udHJhY3Qgb3IKICAgICAgb3RoZXJ3aXNlLCBvciAoaWkpIG93bmVyc2hpcCBvZiBmaWZ0eSBwZXJjZW50ICg1MCUpIG9yIG1vcmUgb2YgdGhlCiAgICAgIG91dHN0YW5kaW5nIHNoYXJlcywgb3IgKGlpaSkgYmVuZWZpY2lhbCBvd25lcnNoaXAgb2Ygc3VjaCBlbnRpdHkuCgogICAgICAiWW91IiAob3IgIllvdXIiKSBzaGFsbCBtZWFuIGFuIGluZGl2aWR1YWwgb3IgTGVnYWwgRW50aXR5CiAgICAgIGV4ZXJjaXNpbmcgcGVybWlzc2lvbnMgZ3JhbnRlZCBieSB0aGlzIExpY2Vuc2UuCgogICAgICAiU291cmNlIiBmb3JtIHNoYWxsIG1lYW4gdGhlIHByZWZlcnJlZCBmb3JtIGZvciBtYWtpbmcgbW9kaWZpY2F0aW9ucywKICAgICAgaW5jbHVkaW5nIGJ1dCBub3QgbGltaXRlZCB0byBzb2Z0d2FyZSBzb3VyY2UgY29kZSwgZG9jdW1lbnRhdGlvbgogICAgICBzb3VyY2UsIGFuZCBjb25maWd1cmF0aW9uIGZpbGVzLgoKICAgICAgIk9iamVjdCIgZm9ybSBzaGFsbCBtZWFuIGFueSBmb3JtIHJlc3VsdGluZyBmcm9tIG1lY2hhbmljYWwKICAgICAgdHJhbnNmb3JtYXRpb24gb3IgdHJhbnNsYXRpb24gb2YgYSBTb3VyY2UgZm9ybSwgaW5jbHVkaW5nIGJ1dAogICAgICBub3QgbGltaXRlZCB0byBjb21waWxlZCBvYmplY3QgY29kZSwgZ2VuZXJhdGVkIGRvY3VtZW50YXRpb24sCiAgICAgIGFuZCBjb252ZXJzaW9ucyB0byBvdGhlciBtZWRpYSB0eXBlcy4KCiAgICAgICJXb3JrIiBzaGFsbCBtZWFuIHRoZSB3b3JrIG9mIGF1dGhvcnNoaXAsIHdoZXRoZXIgaW4gU291cmNlIG9yCiAgICAgIE9iamVjdCBmb3JtLCBtYWRlIGF2YWlsYWJsZSB1bmRlciB0aGUgTGljZW5zZSwgYXMgaW5kaWNhdGVkIGJ5IGEKICAgICAgY29weXJpZ2h0IG5vdGljZSB0aGF0IGlzIGluY2x1ZGVkIGluIG9yIGF0dGFjaGVkIHRvIHRoZSB3b3JrCiAgICAgIChhbiBleGFtcGxlIGlzIHByb3ZpZGVkIGluIHRoZSBBcHBlbmRpeCBiZWxvdykuCgogICAgICAiRGVyaXZhdGl2ZSBXb3JrcyIgc2hhbGwgbWVhbiBhbnkgd29yaywgd2hldGhlciBpbiBTb3VyY2Ugb3IgT2JqZWN0CiAgICAgIGZvcm0sIHRoYXQgaXMgYmFzZWQgb24gKG9yIGRlcml2ZWQgZnJvbSkgdGhlIFdvcmsgYW5kIGZvciB3aGljaCB0aGUKICAgICAgZWRpdG9yaWFsIHJldmlzaW9ucywgYW5ub3RhdGlvbnMsIGVsYWJvcmF0aW9ucywgb3Igb3RoZXIgbW9kaWZpY2F0aW9ucwogICAgICByZXByZXNlbnQsIGFzIGEgd2hvbGUsIGFuIG9yaWdpbmFsIHdvcmsgb2YgYXV0aG9yc2hpcC4gRm9yIHRoZSBwdXJwb3NlcwogICAgICBvZiB0aGlzIExpY2Vuc2UsIERlcml2YXRpdmUgV29ya3Mgc2hhbGwgbm90IGluY2x1ZGUgd29ya3MgdGhhdCByZW1haW4KICAgICAgc2VwYXJhYmxlIGZyb20sIG9yIG1lcmVseSBsaW5rIChvciBiaW5kIGJ5IG5hbWUpIHRvIHRoZSBpbnRlcmZhY2VzIG9mLAogICAgICB0aGUgV29yayBhbmQgRGVyaXZhdGl2ZSBXb3JrcyB0aGVyZW9mLgoKICAgICAgIkNvbnRyaWJ1dGlvbiIgc2hhbGwgbWVhbiBhbnkgd29yayBvZiBhdXRob3JzaGlwLCBpbmNsdWRpbmcKICAgICAgdGhlIG9yaWdpbmFsIHZlcnNpb24gb2YgdGhlIFdvcmsgYW5kIGFueSBtb2RpZmljYXRpb25zIG9yIGFkZGl0aW9ucwogICAgICB0byB0aGF0IFdvcmsgb3IgRGVyaXZhdGl2ZSBXb3JrcyB0aGVyZW9mLCB0aGF0IGlzIGludGVudGlvbmFsbHkKICAgICAgc3VibWl0dGVkIHRvIExpY2Vuc29yIGZvciBpbmNsdXNpb24gaW4gdGhlIFdvcmsgYnkgdGhlIGNvcHlyaWdodCBvd25lcgogICAgICBvciBieSBhbiBpbmRpdmlkdWFsIG9yIExlZ2FsIEVudGl0eSBhdXRob3JpemVkIHRvIHN1Ym1pdCBvbiBiZWhhbGYgb2YKICAgICAgdGhlIGNvcHlyaWdodCBvd25lci4gRm9yIHRoZSBwdXJwb3NlcyBvZiB0aGlzIGRlZmluaXRpb24sICJzdWJtaXR0ZWQiCiAgICAgIG1lYW5zIGFueSBmb3JtIG9mIGVsZWN0cm9uaWMsIHZlcmJhbCwgb3Igd3JpdHRlbiBjb21tdW5pY2F0aW9uIHNlbnQKICAgICAgdG8gdGhlIExpY2Vuc29yIG9yIGl0cyByZXByZXNlbnRhdGl2ZXMsIGluY2x1ZGluZyBidXQgbm90IGxpbWl0ZWQgdG8KICAgICAgY29tbXVuaWNhdGlvbiBvbiBlbGVjdHJvbmljIG1haWxpbmcgbGlzdHMsIHNvdXJjZSBjb2RlIGNvbnRyb2wgc3lzdGVtcywKICAgICAgYW5kIGlzc3VlIHRyYWNraW5nIHN5c3RlbXMgdGhhdCBhcmUgbWFuYWdlZCBieSwgb3Igb24gYmVoYWxmIG9mLCB0aGUKICAgICAgTGljZW5zb3IgZm9yIHRoZSBwdXJwb3NlIG9mIGRpc2N1c3NpbmcgYW5kIGltcHJvdmluZyB0aGUgV29yaywgYnV0CiAgICAgIGV4Y2x1ZGluZyBjb21tdW5pY2F0aW9uIHRoYXQgaXMgY29uc3BpY3VvdXNseSBtYXJrZWQgb3Igb3RoZXJ3aXNlCiAgICAgIGRlc2lnbmF0ZWQgaW4gd3JpdGluZyBieSB0aGUgY29weXJpZ2h0IG93bmVyIGFzICJOb3QgYSBDb250cmlidXRpb24uIgoKICAgICAgIkNvbnRyaWJ1dG9yIiBzaGFsbCBtZWFuIExpY2Vuc29yIGFuZCBhbnkgaW5kaXZpZHVhbCBvciBMZWdhbCBFbnRpdHkKICAgICAgb24gYmVoYWxmIG9mIHdob20gYSBDb250cmlidXRpb24gaGFzIGJlZW4gcmVjZWl2ZWQgYnkgTGljZW5zb3IgYW5kCiAgICAgIHN1YnNlcXVlbnRseSBpbmNvcnBvcmF0ZWQgd2l0aGluIHRoZSBXb3JrLgoKICAgMi4gR3JhbnQgb2YgQ29weXJpZ2h0IExpY2Vuc2UuIFN1YmplY3QgdG8gdGhlIHRlcm1zIGFuZCBjb25kaXRpb25zIG9mCiAgICAgIHRoaXMgTGljZW5zZSwgZWFjaCBDb250cmlidXRvciBoZXJlYnkgZ3JhbnRzIHRvIFlvdSBhIHBlcnBldHVhbCwKICAgICAgd29ybGR3aWRlLCBub24tZXhjbHVzaXZlLCBuby1jaGFyZ2UsIHJveWFsdHktZnJlZSwgaXJyZXZvY2FibGUKICAgICAgY29weXJpZ2h0IGxpY2Vuc2UgdG8gcmVwcm9kdWNlLCBwcmVwYXJlIERlcml2YXRpdmUgV29ya3Mgb2YsCiAgICAgIHB1YmxpY2x5IGRpc3BsYXksIHB1YmxpY2x5IHBlcmZvcm0sIHN1YmxpY2Vuc2UsIGFuZCBkaXN0cmlidXRlIHRoZQogICAgICBXb3JrIGFuZCBzdWNoIERlcml2YXRpdmUgV29ya3MgaW4gU291cmNlIG9yIE9iamVjdCBmb3JtLgoKICAgMy4gR3JhbnQgb2YgUGF0ZW50IExpY2Vuc2UuIFN1YmplY3QgdG8gdGhlIHRlcm1zIGFuZCBjb25kaXRpb25zIG9mCiAgICAgIHRoaXMgTGljZW5zZSwgZWFjaCBDb250cmlidXRvciBoZXJlYnkgZ3JhbnRzIHRvIFlvdSBhIHBlcnBldHVhbCwKICAgICAgd29ybGR3aWRlLCBub24tZXhjbHVzaXZlLCBuby1jaGFyZ2UsIHJveWFsdHktZnJlZSwgaXJyZXZvY2FibGUKICAgICAgKGV4Y2VwdCBhcyBzdGF0ZWQgaW4gdGhpcyBzZWN0aW9uKSBwYXRlbnQgbGljZW5zZSB0byBtYWtlLCBoYXZlIG1hZGUsCiAgICAgIHVzZSwgb2ZmZXIgdG8gc2VsbCwgc2VsbCwgaW1wb3J0LCBhbmQgb3RoZXJ3aXNlIHRyYW5zZmVyIHRoZSBXb3JrLAogICAgICB3aGVyZSBzdWNoIGxpY2Vuc2UgYXBwbGllcyBvbmx5IHRvIHRob3NlIHBhdGVudCBjbGFpbXMgbGljZW5zYWJsZQogICAgICBieSBzdWNoIENvbnRyaWJ1dG9yIHRoYXQgYXJlIG5lY2Vzc2FyaWx5IGluZnJpbmdlZCBieSB0aGVpcgogICAgICBDb250cmlidXRpb24ocykgYWxvbmUgb3IgYnkgY29tYmluYXRpb24gb2YgdGhlaXIgQ29udHJpYnV0aW9uKHMpCiAgICAgIHdpdGggdGhlIFdvcmsgdG8gd2hpY2ggc3VjaCBDb250cmlidXRpb24ocykgd2FzIHN1Ym1pdHRlZC4gSWYgWW91CiAgICAgIGluc3RpdHV0ZSBwYXRlbnQgbGl0aWdhdGlvbiBhZ2FpbnN0IGFueSBlbnRpdHkgKGluY2x1ZGluZyBhCiAgICAgIGNyb3NzLWNsYWltIG9yIGNvdW50ZXJjbGFpbSBpbiBhIGxhd3N1aXQpIGFsbGVnaW5nIHRoYXQgdGhlIFdvcmsKICAgICAgb3IgYSBDb250cmlidXRpb24gaW5jb3Jwb3JhdGVkIHdpdGhpbiB0aGUgV29yayBjb25zdGl0dXRlcyBkaXJlY3QKICAgICAgb3IgY29udHJpYnV0b3J5IHBhdGVudCBpbmZyaW5nZW1lbnQsIHRoZW4gYW55IHBhdGVudCBsaWNlbnNlcwogICAgICBncmFudGVkIHRvIFlvdSB1bmRlciB0aGlzIExpY2Vuc2UgZm9yIHRoYXQgV29yayBzaGFsbCB0ZXJtaW5hdGUKICAgICAgYXMgb2YgdGhlIGRhdGUgc3VjaCBsaXRpZ2F0aW9uIGlzIGZpbGVkLgoKICAgNC4gUmVkaXN0cmlidXRpb24uIFlvdSBtYXkgcmVwcm9kdWNlIGFuZCBkaXN0cmlidXRlIGNvcGllcyBvZiB0aGUKICAgICAgV29yayBvciBEZXJpdmF0aXZlIFdvcmtzIHRoZXJlb2YgaW4gYW55IG1lZGl1bSwgd2l0aCBvciB3aXRob3V0CiAgICAgIG1vZGlmaWNhdGlvbnMsIGFuZCBpbiBTb3VyY2Ugb3IgT2JqZWN0IGZvcm0sIHByb3ZpZGVkIHRoYXQgWW91CiAgICAgIG1lZXQgdGhlIGZvbGxvd2luZyBjb25kaXRpb25zOgoKICAgICAgKGEpIFlvdSBtdXN0IGdpdmUgYW55IG90aGVyIHJlY2lwaWVudHMgb2YgdGhlIFdvcmsgb3IKICAgICAgICAgIERlcml2YXRpdmUgV29ya3MgYSBjb3B5IG9mIHRoaXMgTGljZW5zZTsgYW5kCgogICAgICAoYikgWW91IG11c3QgY2F1c2UgYW55IG1vZGlmaWVkIGZpbGVzIHRvIGNhcnJ5IHByb21pbmVudCBub3RpY2VzCiAgICAgICAgICBzdGF0aW5nIHRoYXQgWW91IGNoYW5nZWQgdGhlIGZpbGVzOyBhbmQKCiAgICAgIChjKSBZb3UgbXVzdCByZXRhaW4sIGluIHRoZSBTb3VyY2UgZm9ybSBvZiBhbnkgRGVyaXZhdGl2ZSBXb3JrcwogICAgICAgICAgdGhhdCBZb3UgZGlzdHJpYnV0ZSwgYWxsIGNvcHlyaWdodCwgcGF0ZW50LCB0cmFkZW1hcmssIGFuZAogICAgICAgICAgYXR0cmlidXRpb24gbm90aWNlcyBmcm9tIHRoZSBTb3VyY2UgZm9ybSBvZiB0aGUgV29yaywKICAgICAgICAgIGV4Y2x1ZGluZyB0aG9zZSBub3RpY2VzIHRoYXQgZG8gbm90IHBlcnRhaW4gdG8gYW55IHBhcnQgb2YKICAgICAgICAgIHRoZSBEZXJpdmF0aXZlIFdvcmtzOyBhbmQKCiAgICAgIChkKSBJZiB0aGUgV29yayBpbmNsdWRlcyBhICJOT1RJQ0UiIHRleHQgZmlsZSBhcyBwYXJ0IG9mIGl0cwogICAgICAgICAgZGlzdHJpYnV0aW9uLCB0aGVuIGFueSBEZXJpdmF0aXZlIFdvcmtzIHRoYXQgWW91IGRpc3RyaWJ1dGUgbXVzdAogICAgICAgICAgaW5jbHVkZSBhIHJlYWRhYmxlIGNvcHkgb2YgdGhlIGF0dHJpYnV0aW9uIG5vdGljZXMgY29udGFpbmVkCiAgICAgICAgICB3aXRoaW4gc3VjaCBOT1RJQ0UgZmlsZSwgZXhjbHVkaW5nIHRob3NlIG5vdGljZXMgdGhhdCBkbyBub3QKICAgICAgICAgIHBlcnRhaW4gdG8gYW55IHBhcnQgb2YgdGhlIERlcml2YXRpdmUgV29ya3MsIGluIGF0IGxlYXN0IG9uZQogICAgICAgICAgb2YgdGhlIGZvbGxvd2luZyBwbGFjZXM6IHdpdGhpbiBhIE5PVElDRSB0ZXh0IGZpbGUgZGlzdHJpYnV0ZWQKICAgICAgICAgIGFzIHBhcnQgb2YgdGhlIERlcml2YXRpdmUgV29ya3M7IHdpdGhpbiB0aGUgU291cmNlIGZvcm0gb3IKICAgICAgICAgIGRvY3VtZW50YXRpb24sIGlmIHByb3ZpZGVkIGFsb25nIHdpdGggdGhlIERlcml2YXRpdmUgV29ya3M7IG9yLAogICAgICAgICAgd2l0aGluIGEgZGlzcGxheSBnZW5lcmF0ZWQgYnkgdGhlIERlcml2YXRpdmUgV29ya3MsIGlmIGFuZAogICAgICAgICAgd2hlcmV2ZXIgc3VjaCB0aGlyZC1wYXJ0eSBub3RpY2VzIG5vcm1hbGx5IGFwcGVhci4gVGhlIGNvbnRlbnRzCiAgICAgICAgICBvZiB0aGUgTk9USUNFIGZpbGUgYXJlIGZvciBpbmZvcm1hdGlvbmFsIHB1cnBvc2VzIG9ubHkgYW5kCiAgICAgICAgICBkbyBub3QgbW9kaWZ5IHRoZSBMaWNlbnNlLiBZb3UgbWF5IGFkZCBZb3VyIG93biBhdHRyaWJ1dGlvbgogICAgICAgICAgbm90aWNlcyB3aXRoaW4gRGVyaXZhdGl2ZSBXb3JrcyB0aGF0IFlvdSBkaXN0cmlidXRlLCBhbG9uZ3NpZGUKICAgICAgICAgIG9yIGFzIGFuIGFkZGVuZHVtIHRvIHRoZSBOT1RJQ0UgdGV4dCBmcm9tIHRoZSBXb3JrLCBwcm92aWRlZAogICAgICAgICAgdGhhdCBzdWNoIGFkZGl0aW9uYWwgYXR0cmlidXRpb24gbm90aWNlcyBjYW5ub3QgYmUgY29uc3RydWVkCiAgICAgICAgICBhcyBtb2RpZnlpbmcgdGhlIExpY2Vuc2UuCgogICAgICBZb3UgbWF5IGFkZCBZb3VyIG93biBjb3B5cmlnaHQgc3RhdGVtZW50IHRvIFlvdXIgbW9kaWZpY2F0aW9ucyBhbmQKICAgICAgbWF5IHByb3ZpZGUgYWRkaXRpb25hbCBvciBkaWZmZXJlbnQgbGljZW5zZSB0ZXJtcyBhbmQgY29uZGl0aW9ucwogICAgICBmb3IgdXNlLCByZXByb2R1Y3Rpb24sIG9yIGRpc3RyaWJ1dGlvbiBvZiBZb3VyIG1vZGlmaWNhdGlvbnMsIG9yCiAgICAgIGZvciBhbnkgc3VjaCBEZXJpdmF0aXZlIFdvcmtzIGFzIGEgd2hvbGUsIHByb3ZpZGVkIFlvdXIgdXNlLAogICAgICByZXByb2R1Y3Rpb24sIGFuZCBkaXN0cmlidXRpb24gb2YgdGhlIFdvcmsgb3RoZXJ3aXNlIGNvbXBsaWVzIHdpdGgKICAgICAgdGhlIGNvbmRpdGlvbnMgc3RhdGVkIGluIHRoaXMgTGljZW5zZS4KCiAgIDUuIFN1Ym1pc3Npb24gb2YgQ29udHJpYnV0aW9ucy4gVW5sZXNzIFlvdSBleHBsaWNpdGx5IHN0YXRlIG90aGVyd2lzZSwKICAgICAgYW55IENvbnRyaWJ1dGlvbiBpbnRlbnRpb25hbGx5IHN1Ym1pdHRlZCBmb3IgaW5jbHVzaW9uIGluIHRoZSBXb3JrCiAgICAgIGJ5IFlvdSB0byB0aGUgTGljZW5zb3Igc2hhbGwgYmUgdW5kZXIgdGhlIHRlcm1zIGFuZCBjb25kaXRpb25zIG9mCiAgICAgIHRoaXMgTGljZW5zZSwgd2l0aG91dCBhbnkgYWRkaXRpb25hbCB0ZXJtcyBvciBjb25kaXRpb25zLgogICAgICBOb3R3aXRoc3RhbmRpbmcgdGhlIGFib3ZlLCBub3RoaW5nIGhlcmVpbiBzaGFsbCBzdXBlcnNlZGUgb3IgbW9kaWZ5CiAgICAgIHRoZSB0ZXJtcyBvZiBhbnkgc2VwYXJhdGUgbGljZW5zZSBhZ3JlZW1lbnQgeW91IG1heSBoYXZlIGV4ZWN1dGVkCiAgICAgIHdpdGggTGljZW5zb3IgcmVnYXJkaW5nIHN1Y2ggQ29udHJpYnV0aW9ucy4KCiAgIDYuIFRyYWRlbWFya3MuIFRoaXMgTGljZW5zZSBkb2VzIG5vdCBncmFudCBwZXJtaXNzaW9uIHRvIHVzZSB0aGUgdHJhZGUKICAgICAgbmFtZXMsIHRyYWRlbWFya3MsIHNlcnZpY2UgbWFya3MsIG9yIHByb2R1Y3QgbmFtZXMgb2YgdGhlIExpY2Vuc29yLAogICAgICBleGNlcHQgYXMgcmVxdWlyZWQgZm9yIHJlYXNvbmFibGUgYW5kIGN1c3RvbWFyeSB1c2UgaW4gZGVzY3JpYmluZyB0aGUKICAgICAgb3JpZ2luIG9mIHRoZSBXb3JrIGFuZCByZXByb2R1Y2luZyB0aGUgY29udGVudCBvZiB0aGUgTk9USUNFIGZpbGUuCgogICA3LiBEaXNjbGFpbWVyIG9mIFdhcnJhbnR5LiBVbmxlc3MgcmVxdWlyZWQgYnkgYXBwbGljYWJsZSBsYXcgb3IKICAgICAgYWdyZWVkIHRvIGluIHdyaXRpbmcsIExpY2Vuc29yIHByb3ZpZGVzIHRoZSBXb3JrIChhbmQgZWFjaAogICAgICBDb250cmlidXRvciBwcm92aWRlcyBpdHMgQ29udHJpYnV0aW9ucykgb24gYW4gIkFTIElTIiBCQVNJUywKICAgICAgV0lUSE9VVCBXQVJSQU5USUVTIE9SIENPTkRJVElPTlMgT0YgQU5ZIEtJTkQsIGVpdGhlciBleHByZXNzIG9yCiAgICAgIGltcGxpZWQsIGluY2x1ZGluZywgd2l0aG91dCBsaW1pdGF0aW9uLCBhbnkgd2FycmFudGllcyBvciBjb25kaXRpb25zCiAgICAgIG9mIFRJVExFLCBOT04tSU5GUklOR0VNRU5ULCBNRVJDSEFOVEFCSUxJVFksIG9yIEZJVE5FU1MgRk9SIEEKICAgICAgUEFSVElDVUxBUiBQVVJQT1NFLiBZb3UgYXJlIHNvbGVseSByZXNwb25zaWJsZSBmb3IgZGV0ZXJtaW5pbmcgdGhlCiAgICAgIGFwcHJvcHJpYXRlbmVzcyBvZiB1c2luZyBvciByZWRpc3RyaWJ1dGluZyB0aGUgV29yayBhbmQgYXNzdW1lIGFueQogICAgICByaXNrcyBhc3NvY2lhdGVkIHdpdGggWW91ciBleGVyY2lzZSBvZiBwZXJtaXNzaW9ucyB1bmRlciB0aGlzIExpY2Vuc2UuCgogICA4LiBMaW1pdGF0aW9uIG9mIExpYWJpbGl0eS4gSW4gbm8gZXZlbnQgYW5kIHVuZGVyIG5vIGxlZ2FsIHRoZW9yeSwKICAgICAgd2hldGhlciBpbiB0b3J0IChpbmNsdWRpbmcgbmVnbGlnZW5jZSksIGNvbnRyYWN0LCBvciBvdGhlcndpc2UsCiAgICAgIHVubGVzcyByZXF1aXJlZCBieSBhcHBsaWNhYmxlIGxhdyAoc3VjaCBhcyBkZWxpYmVyYXRlIGFuZCBncm9zc2x5CiAgICAgIG5lZ2xpZ2VudCBhY3RzKSBvciBhZ3JlZWQgdG8gaW4gd3JpdGluZywgc2hhbGwgYW55IENvbnRyaWJ1dG9yIGJlCiAgICAgIGxpYWJsZSB0byBZb3UgZm9yIGRhbWFnZXMsIGluY2x1ZGluZyBhbnkgZGlyZWN0LCBpbmRpcmVjdCwgc3BlY2lhbCwKICAgICAgaW5jaWRlbnRhbCwgb3IgY29uc2VxdWVudGlhbCBkYW1hZ2VzIG9mIGFueSBjaGFyYWN0ZXIgYXJpc2luZyBhcyBhCiAgICAgIHJlc3VsdCBvZiB0aGlzIExpY2Vuc2Ugb3Igb3V0IG9mIHRoZSB1c2Ugb3IgaW5hYmlsaXR5IHRvIHVzZSB0aGUKICAgICAgV29yayAoaW5jbHVkaW5nIGJ1dCBub3QgbGltaXRlZCB0byBkYW1hZ2VzIGZvciBsb3NzIG9mIGdvb2R3aWxsLAogICAgICB3b3JrIHN0b3BwYWdlLCBjb21wdXRlciBmYWlsdXJlIG9yIG1hbGZ1bmN0aW9uLCBvciBhbnkgYW5kIGFsbAogICAgICBvdGhlciBjb21tZXJjaWFsIGRhbWFnZXMgb3IgbG9zc2VzKSwgZXZlbiBpZiBzdWNoIENvbnRyaWJ1dG9yCiAgICAgIGhhcyBiZWVuIGFkdmlzZWQgb2YgdGhlIHBvc3NpYmlsaXR5IG9mIHN1Y2ggZGFtYWdlcy4KCiAgIDkuIEFjY2VwdGluZyBXYXJyYW50eSBvciBBZGRpdGlvbmFsIExpYWJpbGl0eS4gV2hpbGUgcmVkaXN0cmlidXRpbmcKICAgICAgdGhlIFdvcmsgb3IgRGVyaXZhdGl2ZSBXb3JrcyB0aGVyZW9mLCBZb3UgbWF5IGNob29zZSB0byBvZmZlciwKICAgICAgYW5kIGNoYXJnZSBhIGZlZSBmb3IsIGFjY2VwdGFuY2Ugb2Ygc3VwcG9ydCwgd2FycmFudHksIGluZGVtbml0eSwKICAgICAgb3Igb3RoZXIgbGlhYmlsaXR5IG9ibGlnYXRpb25zIGFuZC9vciByaWdodHMgY29uc2lzdGVudCB3aXRoIHRoaXMKICAgICAgTGljZW5zZS4gSG93ZXZlciwgaW4gYWNjZXB0aW5nIHN1Y2ggb2JsaWdhdGlvbnMsIFlvdSBtYXkgYWN0IG9ubHkKICAgICAgb24gWW91ciBvd24gYmVoYWxmIGFuZCBvbiBZb3VyIHNvbGUgcmVzcG9uc2liaWxpdHksIG5vdCBvbiBiZWhhbGYKICAgICAgb2YgYW55IG90aGVyIENvbnRyaWJ1dG9yLCBhbmQgb25seSBpZiBZb3UgYWdyZWUgdG8gaW5kZW1uaWZ5LAogICAgICBkZWZlbmQsIGFuZCBob2xkIGVhY2ggQ29udHJpYnV0b3IgaGFybWxlc3MgZm9yIGFueSBsaWFiaWxpdHkKICAgICAgaW5jdXJyZWQgYnksIG9yIGNsYWltcyBhc3NlcnRlZCBhZ2FpbnN0LCBzdWNoIENvbnRyaWJ1dG9yIGJ5IHJlYXNvbgogICAgICBvZiB5b3VyIGFjY2VwdGluZyBhbnkgc3VjaCB3YXJyYW50eSBvciBhZGRpdGlvbmFsIGxpYWJpbGl0eS4KCiAgIEVORCBPRiBURVJNUyBBTkQgQ09ORElUSU9OUwoKICAgQVBQRU5ESVg6IEhvdyB0byBhcHBseSB0aGUgQXBhY2hlIExpY2Vuc2UgdG8geW91ciB3b3JrLgoKICAgICAgVG8gYXBwbHkgdGhlIEFwYWNoZSBMaWNlbnNlIHRvIHlvdXIgd29yaywgYXR0YWNoIHRoZSBmb2xsb3dpbmcKICAgICAgYm9pbGVycGxhdGUgbm90aWNlLCB3aXRoIHRoZSBmaWVsZHMgZW5jbG9zZWQgYnkgYnJhY2tldHMgIltdIgogICAgICByZXBsYWNlZCB3aXRoIHlvdXIgb3duIGlkZW50aWZ5aW5nIGluZm9ybWF0aW9uLiAoRG9uJ3QgaW5jbHVkZQogICAgICB0aGUgYnJhY2tldHMhKSAgVGhlIHRleHQgc2hvdWxkIGJlIGVuY2xvc2VkIGluIHRoZSBhcHByb3ByaWF0ZQogICAgICBjb21tZW50IHN5bnRheCBmb3IgdGhlIGZpbGUgZm9ybWF0LiBXZSBhbHNvIHJlY29tbWVuZCB0aGF0IGEKICAgICAgZmlsZSBvciBjbGFzcyBuYW1lIGFuZCBkZXNjcmlwdGlvbiBvZiBwdXJwb3NlIGJlIGluY2x1ZGVkIG9uIHRoZQogICAgICBzYW1lICJwcmludGVkIHBhZ2UiIGFzIHRoZSBjb3B5cmlnaHQgbm90aWNlIGZvciBlYXNpZXIKICAgICAgaWRlbnRpZmljYXRpb24gd2l0aGluIHRoaXJkLXBhcnR5IGFyY2hpdmVzLgoKICAgQ29weXJpZ2h0IFt5eXl5XSBbbmFtZSBvZiBjb3B5cmlnaHQgb3duZXJdCgogICBMaWNlbnNlZCB1bmRlciB0aGUgQXBhY2hlIExpY2Vuc2UsIFZlcnNpb24gMi4wICh0aGUgIkxpY2Vuc2UiKTsKICAgeW91IG1heSBub3QgdXNlIHRoaXMgZmlsZSBleGNlcHQgaW4gY29tcGxpYW5jZSB3aXRoIHRoZSBMaWNlbnNlLgogICBZb3UgbWF5IG9idGFpbiBhIGNvcHkgb2YgdGhlIExpY2Vuc2UgYXQKCiAgICAgICBodHRwOi8vd3d3LmFwYWNoZS5vcmcvbGljZW5zZXMvTElDRU5TRS0yLjAKCiAgIFVubGVzcyByZXF1aXJlZCBieSBhcHBsaWNhYmxlIGxhdyBvciBhZ3JlZWQgdG8gaW4gd3JpdGluZywgc29mdHdhcmUKICAgZGlzdHJpYnV0ZWQgdW5kZXIgdGhlIExpY2Vuc2UgaXMgZGlzdHJpYnV0ZWQgb24gYW4gIkFTIElTIiBCQVNJUywKICAgV0lUSE9VVCBXQVJSQU5USUVTIE9SIENPTkRJVElPTlMgT0YgQU5ZIEtJTkQsIGVpdGhlciBleHByZXNzIG9yIGltcGxpZWQuCiAgIFNlZSB0aGUgTGljZW5zZSBmb3IgdGhlIHNwZWNpZmljIGxhbmd1YWdlIGdvdmVybmluZyBwZXJtaXNzaW9ucyBhbmQKICAgbGltaXRhdGlvbnMgdW5kZXIgdGhlIExpY2Vuc2UuCgo1LjEgTExWTSBleGNlcHRpb24gZm9yIGFwcGxpY2FibGUgUnVzdCBydW50aW1lIHBvcnRpb25zCi0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCi0tLS0gTExWTSBFeGNlcHRpb25zIHRvIHRoZSBBcGFjaGUgMi4wIExpY2Vuc2UgLS0tLQoKICAgQXMgYW4gZXhjZXB0aW9uLCBpZiwgYXMgYSByZXN1bHQgb2YgeW91ciBjb21waWxpbmcgeW91ciBzb3VyY2UgY29kZSwgcG9ydGlvbnMKICAgb2YgdGhpcyBTb2Z0d2FyZSBhcmUgZW1iZWRkZWQgaW50byBhbiBPYmplY3QgZm9ybSBvZiBzdWNoIHNvdXJjZSBjb2RlLCB5b3UKICAgbWF5IHJlZGlzdHJpYnV0ZSBzdWNoIGVtYmVkZGVkIHBvcnRpb25zIGluIHN1Y2ggT2JqZWN0IGZvcm0gd2l0aG91dCBjb21wbHlpbmcKICAgd2l0aCB0aGUgY29uZGl0aW9ucyBvZiBTZWN0aW9ucyA0KGEpLCA0KGIpIGFuZCA0KGQpIG9mIHRoZSBMaWNlbnNlLgoKICAgSW4gYWRkaXRpb24sIGlmIHlvdSBjb21iaW5lIG9yIGxpbmsgY29tcGlsZWQgZm9ybXMgb2YgdGhpcyBTb2Z0d2FyZSB3aXRoCiAgIHNvZnR3YXJlIHRoYXQgaXMgbGljZW5zZWQgdW5kZXIgdGhlIEdQTHYyICgiQ29tYmluZWQgU29mdHdhcmUiKSBhbmQgaWYgYQogICBjb3VydCBvZiBjb21wZXRlbnQganVyaXNkaWN0aW9uIGRldGVybWluZXMgdGhhdCB0aGUgcGF0ZW50IHByb3Zpc2lvbiAoU2VjdGlvbgogICAzKSwgdGhlIGluZGVtbml0eSBwcm92aXNpb24gKFNlY3Rpb24gOSkgb3Igb3RoZXIgU2VjdGlvbiBvZiB0aGUgTGljZW5zZQogICBjb25mbGljdHMgd2l0aCB0aGUgY29uZGl0aW9ucyBvZiB0aGUgR1BMdjIsIHlvdSBtYXkgcmV0cm9hY3RpdmVseSBhbmQKICAgcHJvc3BlY3RpdmVseSBjaG9vc2UgdG8gZGVlbSB3YWl2ZWQgb3Igb3RoZXJ3aXNlIGV4Y2x1ZGUgc3VjaCBTZWN0aW9uKHMpIG9mCiAgIHRoZSBMaWNlbnNlLCBidXQgb25seSBpbiB0aGVpciBlbnRpcmV0eSBhbmQgb25seSB3aXRoIHJlc3BlY3QgdG8gdGhlIENvbWJpbmVkCiAgIFNvZnR3YXJlLgoKNi4xIFVuaWNvZGUgTGljZW5zZSB2MyB8IFJ1c3Qgc3RhbmRhcmQgbGlicmFyeQotLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpVTklDT0RFIExJQ0VOU0UgVjMKCkNPUFlSSUdIVCBBTkQgUEVSTUlTU0lPTiBOT1RJQ0UKCkNvcHlyaWdodCDCqSAxOTkxLTIwMjQgVW5pY29kZSwgSW5jLgoKTk9USUNFIFRPIFVTRVI6IENhcmVmdWxseSByZWFkIHRoZSBmb2xsb3dpbmcgbGVnYWwgYWdyZWVtZW50LiBCWQpET1dOTE9BRElORywgSU5TVEFMTElORywgQ09QWUlORyBPUiBPVEhFUldJU0UgVVNJTkcgREFUQSBGSUxFUywgQU5EL09SClNPRlRXQVJFLCBZT1UgVU5FUVVJVk9DQUxMWSBBQ0NFUFQsIEFORCBBR1JFRSBUTyBCRSBCT1VORCBCWSwgQUxMIE9GIFRIRQpURVJNUyBBTkQgQ09ORElUSU9OUyBPRiBUSElTIEFHUkVFTUVOVC4gSUYgWU9VIERPIE5PVCBBR1JFRSwgRE8gTk9UCkRPV05MT0FELCBJTlNUQUxMLCBDT1BZLCBESVNUUklCVVRFIE9SIFVTRSBUSEUgREFUQSBGSUxFUyBPUiBTT0ZUV0FSRS4KClBlcm1pc3Npb24gaXMgaGVyZWJ5IGdyYW50ZWQsIGZyZWUgb2YgY2hhcmdlLCB0byBhbnkgcGVyc29uIG9idGFpbmluZyBhCmNvcHkgb2YgZGF0YSBmaWxlcyBhbmQgYW55IGFzc29jaWF0ZWQgZG9jdW1lbnRhdGlvbiAodGhlICJEYXRhIEZpbGVzIikgb3IKc29mdHdhcmUgYW5kIGFueSBhc3NvY2lhdGVkIGRvY3VtZW50YXRpb24gKHRoZSAiU29mdHdhcmUiKSB0byBkZWFsIGluIHRoZQpEYXRhIEZpbGVzIG9yIFNvZnR3YXJlIHdpdGhvdXQgcmVzdHJpY3Rpb24sIGluY2x1ZGluZyB3aXRob3V0IGxpbWl0YXRpb24KdGhlIHJpZ2h0cyB0byB1c2UsIGNvcHksIG1vZGlmeSwgbWVyZ2UsIHB1Ymxpc2gsIGRpc3RyaWJ1dGUsIGFuZC9vciBzZWxsCmNvcGllcyBvZiB0aGUgRGF0YSBGaWxlcyBvciBTb2Z0d2FyZSwgYW5kIHRvIHBlcm1pdCBwZXJzb25zIHRvIHdob20gdGhlCkRhdGEgRmlsZXMgb3IgU29mdHdhcmUgYXJlIGZ1cm5pc2hlZCB0byBkbyBzbywgcHJvdmlkZWQgdGhhdCBlaXRoZXIgKGEpCnRoaXMgY29weXJpZ2h0IGFuZCBwZXJtaXNzaW9uIG5vdGljZSBhcHBlYXIgd2l0aCBhbGwgY29waWVzIG9mIHRoZSBEYXRhCkZpbGVzIG9yIFNvZnR3YXJlLCBvciAoYikgdGhpcyBjb3B5cmlnaHQgYW5kIHBlcm1pc3Npb24gbm90aWNlIGFwcGVhciBpbgphc3NvY2lhdGVkIERvY3VtZW50YXRpb24uCgpUSEUgREFUQSBGSUxFUyBBTkQgU09GVFdBUkUgQVJFIFBST1ZJREVEICJBUyBJUyIsIFdJVEhPVVQgV0FSUkFOVFkgT0YgQU5ZCktJTkQsIEVYUFJFU1MgT1IgSU1QTElFRCwgSU5DTFVESU5HIEJVVCBOT1QgTElNSVRFRCBUTyBUSEUgV0FSUkFOVElFUyBPRgpNRVJDSEFOVEFCSUxJVFksIEZJVE5FU1MgRk9SIEEgUEFSVElDVUxBUiBQVVJQT1NFIEFORCBOT05JTkZSSU5HRU1FTlQgT0YKVEhJUkQgUEFSVFkgUklHSFRTLgoKSU4gTk8gRVZFTlQgU0hBTEwgVEhFIENPUFlSSUdIVCBIT0xERVIgT1IgSE9MREVSUyBJTkNMVURFRCBJTiBUSElTIE5PVElDRQpCRSBMSUFCTEUgRk9SIEFOWSBDTEFJTSwgT1IgQU5ZIFNQRUNJQUwgSU5ESVJFQ1QgT1IgQ09OU0VRVUVOVElBTCBEQU1BR0VTLApPUiBBTlkgREFNQUdFUyBXSEFUU09FVkVSIFJFU1VMVElORyBGUk9NIExPU1MgT0YgVVNFLCBEQVRBIE9SIFBST0ZJVFMsCldIRVRIRVIgSU4gQU4gQUNUSU9OIE9GIENPTlRSQUNULCBORUdMSUdFTkNFIE9SIE9USEVSIFRPUlRJT1VTIEFDVElPTiwKQVJJU0lORyBPVVQgT0YgT1IgSU4gQ09OTkVDVElPTiBXSVRIIFRIRSBVU0UgT1IgUEVSRk9STUFOQ0UgT0YgVEhFIERBVEEKRklMRVMgT1IgU09GVFdBUkUuCgpFeGNlcHQgYXMgY29udGFpbmVkIGluIHRoaXMgbm90aWNlLCB0aGUgbmFtZSBvZiBhIGNvcHlyaWdodCBob2xkZXIgc2hhbGwKbm90IGJlIHVzZWQgaW4gYWR2ZXJ0aXNpbmcgb3Igb3RoZXJ3aXNlIHRvIHByb21vdGUgdGhlIHNhbGUsIHVzZSBvciBvdGhlcgpkZWFsaW5ncyBpbiB0aGVzZSBEYXRhIEZpbGVzIG9yIFNvZnR3YXJlIHdpdGhvdXQgcHJpb3Igd3JpdHRlbgphdXRob3JpemF0aW9uIG9mIHRoZSBjb3B5cmlnaHQgaG9sZGVyLgoKNi4yIFVuaWNvZGUgTGljZW5zZSB2MyB8IHVuaWNvZGUtaWRlbnQKLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KClVOSUNPREUgTElDRU5TRSBWMwoKQ09QWVJJR0hUIEFORCBQRVJNSVNTSU9OIE5PVElDRQoKQ29weXJpZ2h0IMKpIDE5OTEtMjAyMyBVbmljb2RlLCBJbmMuCgpOT1RJQ0UgVE8gVVNFUjogQ2FyZWZ1bGx5IHJlYWQgdGhlIGZvbGxvd2luZyBsZWdhbCBhZ3JlZW1lbnQuIEJZCkRPV05MT0FESU5HLCBJTlNUQUxMSU5HLCBDT1BZSU5HIE9SIE9USEVSV0lTRSBVU0lORyBEQVRBIEZJTEVTLCBBTkQvT1IKU09GVFdBUkUsIFlPVSBVTkVRVUlWT0NBTExZIEFDQ0VQVCwgQU5EIEFHUkVFIFRPIEJFIEJPVU5EIEJZLCBBTEwgT0YgVEhFClRFUk1TIEFORCBDT05ESVRJT05TIE9GIFRISVMgQUdSRUVNRU5ULiBJRiBZT1UgRE8gTk9UIEFHUkVFLCBETyBOT1QKRE9XTkxPQUQsIElOU1RBTEwsIENPUFksIERJU1RSSUJVVEUgT1IgVVNFIFRIRSBEQVRBIEZJTEVTIE9SIFNPRlRXQVJFLgoKUGVybWlzc2lvbiBpcyBoZXJlYnkgZ3JhbnRlZCwgZnJlZSBvZiBjaGFyZ2UsIHRvIGFueSBwZXJzb24gb2J0YWluaW5nIGEKY29weSBvZiBkYXRhIGZpbGVzIGFuZCBhbnkgYXNzb2NpYXRlZCBkb2N1bWVudGF0aW9uICh0aGUgIkRhdGEgRmlsZXMiKSBvcgpzb2Z0d2FyZSBhbmQgYW55IGFzc29jaWF0ZWQgZG9jdW1lbnRhdGlvbiAodGhlICJTb2Z0d2FyZSIpIHRvIGRlYWwgaW4gdGhlCkRhdGEgRmlsZXMgb3IgU29mdHdhcmUgd2l0aG91dCByZXN0cmljdGlvbiwgaW5jbHVkaW5nIHdpdGhvdXQgbGltaXRhdGlvbgp0aGUgcmlnaHRzIHRvIHVzZSwgY29weSwgbW9kaWZ5LCBtZXJnZSwgcHVibGlzaCwgZGlzdHJpYnV0ZSwgYW5kL29yIHNlbGwKY29waWVzIG9mIHRoZSBEYXRhIEZpbGVzIG9yIFNvZnR3YXJlLCBhbmQgdG8gcGVybWl0IHBlcnNvbnMgdG8gd2hvbSB0aGUKRGF0YSBGaWxlcyBvciBTb2Z0d2FyZSBhcmUgZnVybmlzaGVkIHRvIGRvIHNvLCBwcm92aWRlZCB0aGF0IGVpdGhlciAoYSkKdGhpcyBjb3B5cmlnaHQgYW5kIHBlcm1pc3Npb24gbm90aWNlIGFwcGVhciB3aXRoIGFsbCBjb3BpZXMgb2YgdGhlIERhdGEKRmlsZXMgb3IgU29mdHdhcmUsIG9yIChiKSB0aGlzIGNvcHlyaWdodCBhbmQgcGVybWlzc2lvbiBub3RpY2UgYXBwZWFyIGluCmFzc29jaWF0ZWQgRG9jdW1lbnRhdGlvbi4KClRIRSBEQVRBIEZJTEVTIEFORCBTT0ZUV0FSRSBBUkUgUFJPVklERUQgIkFTIElTIiwgV0lUSE9VVCBXQVJSQU5UWSBPRiBBTlkKS0lORCwgRVhQUkVTUyBPUiBJTVBMSUVELCBJTkNMVURJTkcgQlVUIE5PVCBMSU1JVEVEIFRPIFRIRSBXQVJSQU5USUVTIE9GCk1FUkNIQU5UQUJJTElUWSwgRklUTkVTUyBGT1IgQSBQQVJUSUNVTEFSIFBVUlBPU0UgQU5EIE5PTklORlJJTkdFTUVOVCBPRgpUSElSRCBQQVJUWSBSSUdIVFMuCgpJTiBOTyBFVkVOVCBTSEFMTCBUSEUgQ09QWVJJR0hUIEhPTERFUiBPUiBIT0xERVJTIElOQ0xVREVEIElOIFRISVMgTk9USUNFCkJFIExJQUJMRSBGT1IgQU5ZIENMQUlNLCBPUiBBTlkgU1BFQ0lBTCBJTkRJUkVDVCBPUiBDT05TRVFVRU5USUFMIERBTUFHRVMsCk9SIEFOWSBEQU1BR0VTIFdIQVRTT0VWRVIgUkVTVUxUSU5HIEZST00gTE9TUyBPRiBVU0UsIERBVEEgT1IgUFJPRklUUywKV0hFVEhFUiBJTiBBTiBBQ1RJT04gT0YgQ09OVFJBQ1QsIE5FR0xJR0VOQ0UgT1IgT1RIRVIgVE9SVElPVVMgQUNUSU9OLApBUklTSU5HIE9VVCBPRiBPUiBJTiBDT05ORUNUSU9OIFdJVEggVEhFIFVTRSBPUiBQRVJGT1JNQU5DRSBPRiBUSEUgREFUQQpGSUxFUyBPUiBTT0ZUV0FSRS4KCkV4Y2VwdCBhcyBjb250YWluZWQgaW4gdGhpcyBub3RpY2UsIHRoZSBuYW1lIG9mIGEgY29weXJpZ2h0IGhvbGRlciBzaGFsbApub3QgYmUgdXNlZCBpbiBhZHZlcnRpc2luZyBvciBvdGhlcndpc2UgdG8gcHJvbW90ZSB0aGUgc2FsZSwgdXNlIG9yIG90aGVyCmRlYWxpbmdzIGluIHRoZXNlIERhdGEgRmlsZXMgb3IgU29mdHdhcmUgd2l0aG91dCBwcmlvciB3cml0dGVuCmF1dGhvcml6YXRpb24gb2YgdGhlIGNvcHlyaWdodCBob2xkZXIuCgo3LiBSZWxhdGVkIFJpdmVyTGFiIHRyYWluaW5nIHJhbmdlcyB8IHNlcGFyYXRlIGRhdGEgYXR0cmlidXRpb24KLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgpMZWFrcHJvb2YgNm1heC0xMDBiYi1ub3Jha2UgMS4wLjAgYnkgYS1oYW5hbW90byBhbmQgY29udHJpYnV0b3JzCmh0dHBzOi8vZ2l0aHViLmNvbS9hLWhhbmFtb3RvL2xlYWtwcm9vZi1wcmVmbG9wLXJhbmdlcwpDcmVhdGl2ZSBDb21tb25zIEF0dHJpYnV0aW9uIDQuMCBJbnRlcm5hdGlvbmFsIChDQyBCWSA0LjApCmh0dHBzOi8vY3JlYXRpdmVjb21tb25zLm9yZy9saWNlbnNlcy9ieS80LjAvClJpdmVyTGFiIGNvbXByZXNzZXMgdGhlIHByZWZsb3AgdGFibGUsIHJvdW5kcyBhY3Rpb24gZnJlcXVlbmNpZXMsIGZpbHRlcnMKaGFuZHMgYWNjb3JkaW5nIHRvIHB1YmxpYyBhY3Rpb25zIGFuZCBjYXJkcywgYW5kIGNvbXB1dGVzIHBvc3RmbG9wCnN0cmF0ZWdpZXMgZnJvbSB0aGUgcmVzdWx0aW5nIHJhbmdlcy4gVGhlIFdlYkFzc2VtYmx5IHNvbHZlciBhY2NlcHRzCnJhbmdlcyBmcm9tIHRoZSBjYWxsZXIuIFRoZSBkYXRhIGxpY2Vuc2UgYXBwbGllcyB0byB0aGUgc291cmNlIHJhbmdlcy4K";
+
+</script>
+  <script>
+// Re-solve a public heads-up turn in a disposable worker. No hole cards
+// from the current deal, deck or subsequent actions enter the request.
+(() => {
+  'use strict';
+  const routes = new Set([
+    'SB-3-BB', 'CO-2.5-BB', 'UTG-2-BB', 'HJ-2-BB', 'BTN-2.5-BB',
+    'SB-3-BB-9', 'BTN-2.5-BB-14', 'CO-2.5-BB-14', 'BTN-2.5-SB-11.5', 'CO-2.5-BTN-7.5'
+  ]);
+  const eligible = line => line?.depth === 100 && routes.has(line.id);
+  const valid = c => typeof c === 'string' && /^[2-9TJQKA][cdhs]$/.test(c);
+  const key = cards => cards.slice().sort().join('');
+  const cents = x => Math.round((x + 1e-10) * 100);
+  const iterations = 320, pct = 0.15;
+  let active = null;
+
+  function estimate(s, c) {
+    try {
+      const line = LibraryMatch.route(s);
+      if (!eligible(line) || line.id !== c.line.id || s.street < 2) return null;
+      const state = {
+        board:s.board.slice(0,4), street:2,
+        players:s.players.map(({pos,initial}) => ({pos,initial})),
+        history:s.history.filter(h => h.street < 2).map(({pos,street,type,to,amount,pot}) =>
+          ({pos,street,type,to,amount,pot}))
+      };
+      return [line.oop,line.ip].map(pos => Trainer.range(state,pos,2).map(({cards,w}) =>
+        ({cards:cards.map(c.map.canonical),w})));
+    } catch { return null; }
+  }
+
+  // Keep every positive weight. A factor above one is a likelihood from
+  // range estimation, but GTOpen would parse it as a percentage instead.
+  function side(list, board) {
+    if (!Array.isArray(list) || !list.length || list.length > 1128) throw Error();
+    const seen = new Set(), hands = [];
+    let scale = 1, mass = 0;
+    for (const h of list) {
+      const cards = Array.isArray(h) ? h[0].match(/../g) : h.cards;
+      const w = Array.isArray(h) ? h[1] : h.w;
+      if (!Number.isFinite(w) || w < 0 || !Array.isArray(cards) || cards.length !== 2 ||
+        cards[0] === cards[1] || cards.some(v => !valid(v) || board.includes(v))) throw Error();
+      if (!w) continue;
+      const k = key(cards);
+      if (seen.has(k)) throw Error();
+      seen.add(k);
+      scale = Math.max(scale,w);
+      mass += w;
+      hands.push([k,w]);
+    }
+    if (mass / scale < .25) throw Error();
+    return hands.map(([k,w]) => [k,w / scale]);
+  }
+
+  function request({pot,behind,board,sides}) {
+    if (!Array.isArray(board) || board.length !== 4 || !board.every(valid) ||
+        new Set(board).size !== 4 || !Array.isArray(sides) || sides.length !== 2 ||
+        ![pot,behind].every(v => Number.isFinite(v) && v > 0 && cents(v)/100 === v)) throw Error();
+    const ranges = sides.map(list => side(list,board));
+    const encode = list => list.map(([combo,w]) => combo + ':' + w).join(',');
+    const size = p => ({bet:[{PotPct:p}],raise:[{PotPct:65}],donk:[{PotPct:p}]});
+    const sizing = [{},size(200/3),size(75)];
+    const config = {
+      board:board.join(''), range_oop:encode(ranges[0]), range_ip:encode(ranges[1]),
+      tree:{starting_pot:pot,effective_stack:behind,rake_pct:0,rake_cap:0,
+        oop:sizing,ip:sizing,allin_threshold:1,add_allin:false,max_raises:1}
+    };
+    return {config, ranges};
+  }
+
+  // This function is serialized into the blob. Its inputs contain just the
+  // two public ranges, tree settings, visible board and local engine source.
+  function workerMain() {
+    self.onmessage = async ({data}) => {
+      try {
+        let bytes;
+        if (data.url) {
+          const response = await fetch(data.url,{credentials:'omit'});
+          if (!response.ok) throw Error();
+          bytes = await response.arrayBuffer();
+          if (self.crypto?.subtle) {
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+            const prefix = Array.from(hash.slice(0,6), v => v.toString(16).padStart(2,'0')).join('');
+            if (!data.url.endsWith('-'+prefix+'.wasm')) throw Error();
+          }
+        } else {
+          bytes = Uint8Array.from(atob(data.binary),c => c.charCodeAt(0));
+        }
+        const {instance} = await WebAssembly.instantiate(bytes,{});
+        const w = instance.exports;
+        const input = new TextEncoder().encode(JSON.stringify(data.input));
+        const p = w.alloc(input.length);
+        if (!p) throw Error();
+        new Uint8Array(w.memory.buffer,p,input.length).set(input);
+        self.postMessage('ready');
+        const q = w.solve(), n = w.output_len();
+        if (!q || n <= 0 || n > 8 * 1024 * 1024) throw Error();
+        // solve() may have replaced memory.buffer.
+        const out = new Uint8Array(w.memory.buffer,q,n);
+        self.postMessage(JSON.parse(new TextDecoder().decode(out)));
+      } catch { self.postMessage(null); }
+    };
+  }
+
+  function row(h, weight, actions) {
+    if (!h || !Number.isFinite(h.weight) || Math.abs(h.weight-weight) > 1e-6 ||
+        !Number.isFinite(h.reach) || !Number.isFinite(h.valid) ||
+        h.evs.length !== actions.length || h.strategy.length !== actions.length) throw Error();
+    if (h.reach < weight*1e-6 || h.valid <= 1e-6 || h.eq == null || h.evs.some(v => v == null)) return null;
+    if (!Number.isFinite(h.eq) || h.eq < -1e-5 || h.eq > 1.00001 ||
+        !h.strategy.every(p => Number.isFinite(p) && p >= 0) || !h.evs.every(Number.isFinite)) throw Error();
+    const sum = h.strategy.reduce((v,p) => v+p,0);
+    if (Math.abs(sum-1) > 1e-5) throw Error();
+    const ev = h.evs.map((v,i) => {
+      if (actions[i][0] !== 'fold') return cents(v)/100 || 0;
+      if (Math.abs(v) >= .01) throw Error();
+      return 0;
+    });
+    return {probs:h.strategy.map(p => p/sum), ev,
+      rare:h.reach < weight*.005 || h.valid < 1.5, eq:Math.max(0,Math.min(1,h.eq))};
+  }
+
+  function validate(report, {config,ranges}) {
+    const {starting_pot:pot,effective_stack:cap} = config.tree;
+    const gap = report.exploitability, gapPct = report.exploitability_pct;
+    if (report.board !== config.board || report.starting_pot !== pot || report.effective_stack !== cap ||
+        report.algorithm !== 'dcfr' || report.locks !== 0 || !Number.isInteger(report.iteration) ||
+        report.iteration < 1 || report.iteration > iterations ||
+        !Number.isFinite(gap) || gap < 0 || !Number.isFinite(gapPct) || gapPct < 0 || gapPct > pct ||
+        Math.abs(100*gap/pot-gapPct) > 1e-8) return null;
+    const values = report.nodes?.find(n => n.path.length === 0)?.range_ev;
+    if (values?.length !== 2 || !values.every(Number.isFinite) ||
+        Math.abs(values[0]+values[1]-pot) > Math.max(.001,pot*1e-5)) return null;
+    // Action amounts in both GTOpen and the library are street totals.
+    const bet = Math.min(cap,pot*2/3);
+    const raise = Math.min(cap,bet+.65*(pot+2*bet));
+    const opening = [['check',0],['bet',cents(bet)]];
+    const facing = [['fold',0],['call',cents(bet)]];
+    const closing = [['fold',0],['call',cents(raise)]];
+    const nodes = {
+      '':[0,cents(pot),opening], '0':[1,cents(pot),opening],
+      '1':[1,cents(pot+bet),facing], '0.1':[0,cents(pot+bet),facing]
+    };
+    if (cap > bet + 1e-9) {
+      if (cents(raise) <= cents(bet)) return null;
+      facing.push(['raise',cents(raise)]);
+      nodes['1.2'] = [0,cents(pot+bet+raise),closing];
+      nodes['0.1.2'] = [1,cents(pot+bet+raise),closing];
+    }
+    if (!Array.isArray(report.nodes) || report.nodes.length !== Object.keys(nodes).length) return null;
+    for (const n of report.nodes) {
+      if (!n.path.every(Number.isInteger)) return null;
+      const node = nodes[n.path.join('.')];
+      if (!node || node.length !== 3 || n.locked || n.street !== 1 || n.board !== config.board ||
+          node[0] !== n.player || node[1] !== cents(n.pot) || node[2].length !== n.actions.length ||
+          n.actions.some(({kind,amount},i) => node[2][i][0] !== kind || node[2][i][1] !== cents(amount))) return null;
+      const hands = new Map(n.hands.map(h => [key(h.combo.match(/../g)),h]));
+      const list = ranges[n.player];
+      if (hands.size !== list.length || hands.size !== n.hands.length) return null;
+      node.push(list.map(([combo,w]) => row(hands.get(combo),w,node[2])));
+    }
+    return {sides:ranges,nodes,iterations:report.iteration,gapPct};
+  }
+
+  function cancel() {
+    if (active) active(null);
+  }
+
+  function solve(spot) {
+    cancel();
+    return new Promise(resolve => {
+      let worker, blobUrl, timer;
+      const finish = result => {
+        if (active !== finish) return;
+        active = null;
+        clearTimeout(timer);
+        worker?.terminate();
+        if (blobUrl) URL.revokeObjectURL(blobUrl);
+        resolve(result);
+      };
+      active = finish;
+      try {
+        const source = globalThis.SolverBinary;
+        if (!source || typeof Worker !== 'function' || typeof WebAssembly !== 'object') return finish(null);
+        const spec = request(spot);
+        const data = {input:{config:spec.config,iterations,pct}};
+        if (typeof source === 'string') data.binary = source;
+        else {
+          if (typeof source.file !== 'string') return finish(null);
+          const url = new URL(source.file,location.href);
+          if (!['https:','http:'].includes(url.protocol) || url.origin !== location.origin) return finish(null);
+          data.url = url.href;
+        }
+        const script = '(' + workerMain.toString() + ')()';
+        blobUrl = URL.createObjectURL(new Blob([script],{type:'text/javascript'}));
+        worker = new Worker(blobUrl);
+        const timeout = ms => {
+          clearTimeout(timer);
+          timer = setTimeout(() => finish(null),ms);
+        };
+        timeout(7500);
+        worker.onmessage = e => {
+          if (active !== finish) return;
+          if (e.data === 'ready') return timeout(12000);
+          try { finish(e.data ? validate(e.data,spec) : null); }
+          catch { finish(null); }
+        };
+        worker.onerror = worker.onmessageerror = () => finish(null);
+        worker.postMessage(data);
+      } catch { finish(null); }
+    });
+  }
+
+  globalThis.TurnEngine = Object.freeze({solve,eligible,estimate,cancel});
+})();
+
+</script>
+  <script>
+// Catalogue for individually solved six-handed heads-up flop trees.
+// The lookup key contains only the public line, effective depth and flop.
+(() => {
+  'use strict';
+  const {entries}=LibraryData, ids=Object.keys(entries);
+  const keys=new WeakMap(), rows=new WeakMap(), loads=new Map();
+  const turnCache=new Map();
+  let generation=0;
+  const key=cards=>cards.slice().sort().join('');
+  const cents=v=>Math.round((v+1e-10)*100);
+  const money=v=>cents(v)/100;
+  const equal=(a,b)=>['pos','type','to','street','amount','pot'].every(k=>a[k]===b[k]);
+
+  function identify(s){
+    const line=LibraryMatch.route(s);
+    if(!line||s.board.length!==s.street+2)return null;
+    const map=LibraryMatch.flop(s.board);
+    if(!map)return null;
+    const id=line.id+'@'+line.depth+'/'+map.board;
+    const spot=entries[id];
+    if(spot&&(spot.oop!==line.oop||spot.ip!==line.ip||spot.pot!==line.pot||spot.board!==map.board))return null;
+    return {line,id,map,spot,seats:[line.oop,line.ip]};
+  }
+  function missing(s){
+    const c=identify(s);
+    return !!c?.spot&&!c.spot.nodes;
+  }
+  function decode(spot,n){
+    if(Array.isArray(n[3]))return n[3];
+    if(!rows.has(n))rows.set(n,GTOCoach.decode(n,spot.sides));
+    return rows.get(n);
+  }
+  function indexOf(spot,player,combo){
+    if(!keys.has(spot))keys.set(spot,spot.sides.map(side=>new Map(side.map(([c],i)=>[c,i]))));
+    return keys.get(spot)[player].get(combo);
+  }
+  // A very small inherited reach can magnify rounding on the previous
+  // street. Keep those hands in the range, but decline a personal hint.
+  function reachable(prior,player,combo,w){
+    const i=indexOf(prior,player,combo);
+    return i!=null&&w>=.001*prior.sides[player][i][1];
+  }
+  function ensureFile(spot){
+    if(!spot||spot.nodes)return null;
+    if(!spot.file||location.protocol==='file:')return null;
+    const file=spot.file;
+    if(loads.has(file))return loads.get(file);
+    const request=(async()=>{
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),7500);
+      try {
+        const response=await fetch(file,{signal:controller.signal,credentials:'omit'});
+        if(!response.ok)return false;
+        const buffer=await response.arrayBuffer();
+        if(globalThis.crypto?.subtle){
+          const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',buffer));
+          const prefix=Array.from(hash.slice(0,6),x=>x.toString(16).padStart(2,'0')).join('');
+          if(!file.endsWith('-'+prefix+'.json'))return false;
+        }
+        const data=JSON.parse(new TextDecoder().decode(buffer)),batch=Object.entries(data);
+        if(batch.length!==ids.filter(id=>entries[id].file===file).length)return false;
+        for(const [id,entry] of batch){
+          const expected=entries[id];
+          if(!expected||expected.file!==file||expected.id!==entry.id||entry.board!==expected.board||entry.pot!==expected.pot||
+             entry.gapPct!==expected.gapPct||entry.gapPct>.1||entry.oop!==expected.oop||entry.ip!==expected.ip||
+             !entry.nodes['']||Object.keys(entry.nodes).length!==6||entry.sides.length!==2)return false;
+          for(const node of Object.values(entry.nodes)){
+            if(![0,1].includes(node[0])||!node[2].every(([t,n])=>
+              ['check','call','fold','raise','bet'].includes(t)&&Number.isInteger(n)&&n>=0))return false;
+            decode(entry,node);
+          }
+        }
+        for(const [id,entry] of batch)Object.assign(entries[id],{nodes:entry.nodes,sides:entry.sides});
+        return !!spot.nodes;
+      } catch {return false}
+      finally {clearTimeout(timer)}
+    })();
+    request.kind='flop';
+    loads.set(file,request);
+    request.finally(()=>loads.delete(file));
+    return request;
+  }
+
+  // Validate the entire public replay, including amounts, instead of finding
+  // the numerically nearest size. No opponent cards or future deck are copied.
+  function replay(s){
+    try {
+      const copy=Poker.create({board:s.board,stacks:Object.fromEntries(s.players.map(p=>[p.pos,p.initial])),rng:()=>.5});
+      for(const [i,h] of s.history.entries()){
+        if(i>=2)Poker.act(copy,h.type,h.to);
+        if(!equal(h,copy.history[i]))return false;
+      }
+      return copy.street===s.street&&copy.actor===s.actor&&copy.pot===s.pot&&copy.raiseBy===s.raiseBy&&
+        copy.players.every((p,i)=>['pos','paid','stack','folded','initial','last','bet'].every(k=>p[k]===s.players[i][k]));
+    } catch {return false}
+  }
+  function trace(s,c,spot,street){
+    const path=[],visits=[];
+    for(const h of s.history){
+      if(h.street!==street)continue;
+      const n=spot.nodes[path.join('.')];
+      if(!n||c.seats[n[0]]!==h.pos)return null;
+      const i=n[2].findIndex(([t,v])=>t===h.type&&(t==='check'||v===cents(h.to)));
+      if(i<0)return null;
+      visits.push({node:n,index:i});
+      path.push(i);
+    }
+    return {visits,node:spot.nodes[path.join('.')]};
+  }
+  function current(s,c,spot,street){
+    const n=trace(s,c,spot,street)?.node;
+    if(!n||c.seats[n[0]]!==s.actor||Math.abs(n[1]-cents(s.pot))>1)return null;
+    const actor=s.players.find(p=>p.pos===s.actor);
+    const i=indexOf(spot,n[0],key(actor.cards.map(c.map.canonical)));
+    if(i==null||actor.cards.some(card=>s.board.includes(card)))return null;
+    if(street===2&&c.spot&&!reachable(c.spot,n[0],...spot.sides[n[0]][i]))return null;
+    const row=decode(spot,n)[i];
+    if(!row)return null;
+    const legal=Poker.legal(s);
+    const freq=row.display??River.percent(row.probs);
+    const actions=n[2].map(([type,to],j)=>({type,freq:freq[j],ev:row.ev[j],
+      ...(['bet','raise'].includes(type)?{to:to/100}:{})}));
+    if(actions.some(a=>a.to!=null&&(!legal.canRaise||a.type!==legal.type||a.to<legal.min||a.to>legal.max)))return null;
+    const estimated=!!spot.estimated;
+    return {actions,model:'gtopen',libraryKey:c.id,source:street===1?'GTOpen 多街':estimated?'转牌推演':'GTOpen 转牌',
+      title:'多街范围求解',estimated,solverStreet:street,equity:row.eq,iterations:spot.iterations,pct:spot.gapPct,
+      rare:row.rare,reason:(estimated?'起始范围根据翻牌行动估计。':'')+GTOCoach.explain(s,actor,row,actions)};
+  }
+  // Reweight by each public action using the higher precision stored mix.
+  // Blockers of the next street are removed only once that card is visible.
+  function posterior(s,c,spot,street){
+    const line=trace(s,c,spot,street);
+    if(!line||line.node||line.visits.length<2)return null;
+    const board=s.board.slice(0,street+3).map(c.map.canonical);
+    const sides=spot.sides.map(hands=>hands.map(([k,w])=>({cards:k.match(/../g),w})));
+    for(const {node,index} of line.visits){
+      const table=decode(spot,node);
+      sides[node[0]].forEach((h,i)=>{h.w*=table[i]?.probs[index]??0});
+    }
+    const result=sides.map(list=>list.filter(h=>h.w>0&&!h.cards.some(card=>board.includes(card))));
+    return result.some(list=>list.reduce((n,h)=>n+h.w,0)<.25)?null:result;
+  }
+
+  const publicTurnId=(s,c)=>JSON.stringify([c.id,c.map.canonical(s.board[3]),
+    c.spot?null:s.players.map(p=>p.initial),
+    s.history.filter(h=>h.street===1).map(h=>[h.pos,h.type,h.to])]);
+  function prepare(s){
+    const c=identify(s);
+    if(!c||!replay(s))return null;
+    const file=ensureFile(c.spot);
+    if(s.street===1)return file;
+    if(!globalThis.TurnEngine)return file;
+    const id=publicTurnId(s,c);
+    if(turnCache.has(id))return null;
+    if(loads.has(id))return loads.get(id);
+    if(!c.spot&&!TurnEngine.eligible(c.line))return null;
+    const token=generation;
+    const request=(async()=>{
+      if(file&&!(await file))return false;
+      if(token!==generation)return false;
+      // A size deviation at a solved flop never borrows another branch.
+      const sides=c.spot?c.spot.nodes&&posterior(s,c,c.spot,1):TurnEngine.estimate(s,c);
+      if(!sides)return false;
+      const pot=s.history.filter(h=>h.street===1).at(-1)?.pot;
+      if(!pot)return false;
+      const behind=money(c.line.depth-(c.line.three||c.line.open)-(pot-c.line.pot)/2);
+      if(behind<=0)return false;
+      const board=[...c.map.board.match(/../g),c.map.canonical(s.board[3])];
+      const turn=await TurnEngine.solve({pot,behind,board,sides});
+      if(!turn||token!==generation)return false;
+      turn.estimated=!c.spot;
+      if(turnCache.size>=8)turnCache.delete(turnCache.keys().next().value);
+      turnCache.set(id,turn);
+      return true;
+    })().catch(()=>false);
+    request.kind='solve';
+    loads.set(id,request);
+    request.finally(()=>{if(loads.get(id)===request)loads.delete(id)});
+    return request;
+  }
+  function cancel(){
+    generation++;
+    for(const [id,request] of loads)if(request.kind==='solve')loads.delete(id);
+    globalThis.TurnEngine?.cancel();
+  }
+  function lookup(s){
+    const c=identify(s);
+    if(!c||!replay(s))return null;
+    if(s.street===1)return c.spot?.nodes?current(s,c,c.spot,1):null;
+    const turn=turnCache.get(publicTurnId(s,c));
+    if(!turn)return null;
+    if(s.street===2)return current(s,c,turn,2);
+    const sides=posterior(s,c,turn,2);
+    if(!sides)return null;
+    const actor=s.players.find(p=>p.pos===s.actor),own=key(actor.cards.map(c.map.canonical));
+    const player=c.seats.indexOf(s.actor);
+    if(!sides[player].some(h=>key(h.cards)===own&&reachable(c.spot||turn,player,own,h.w)))return null;
+    for(const side of sides)for(const h of side)h.cards=h.cards.map(c.map.real);
+    const river=SolvedRiver.lookup(s,sides,c.seats);
+    if(!river)return null;
+    return {...river,estimated:turn.estimated,libraryKey:c.id,
+      reason:(turn.estimated?'翻牌范围为估计值。':'')+river.reason};
+  }
+
+  // Sample only in the dedicated practice mode. Cash and ordinary free play
+  // still consume the normal shuffled deck without any board-selection bias.
+  function deal(position=0,rng=Math.random){
+    const id=ids[Math.floor(rng()*ids.length)];
+    const meta=entries[id],line=id.split('@')[0];
+    const [a,b,d,e]=line.split('-');
+    const suits=[...'hscd'];
+    const shuffle=list=>{
+      for(let i=list.length-1;i>0;i--){
+        const j=Math.floor(rng()*(i+1));
+        [list[i],list[j]]=[list[j],list[i]];
+      }
+      return list;
+    };
+    shuffle(suits);
+    const board=shuffle(meta.board.match(/../g).map(card=>card[0]+suits['hscd'.indexOf(card[1])]));
+    const start=Poker.create({board,rng:()=>.5});
+    while(!start.street&&!start.done){
+      if(start.actor===a){
+        if(start.history.some(h=>h.type==='raise'))Poker.act(start,'call');
+        else Poker.act(start,'raise',Number(b));
+      } else if(start.actor===d)Poker.act(start,e?'raise':'call',Number(e));
+      else Poker.act(start,'fold');
+    }
+    const [oop,ip]=[meta.oop,meta.ip];
+    const [first,second]=Trainer.drawPair(Trainer.range(start,oop),Trainer.range(start,ip),rng);
+    const hand=Poker.create({board,hero:position?ip:oop,holes:{[oop]:first,[ip]:second},rng});
+    for(const h of start.history.slice(2))Poker.act(hand,h.type,h.to);
+    return hand;
+  }
+  globalThis.RangeLibrary=Object.freeze({lookup,prepare,cancel,missing,deal,count:ids.length,
+    routes:new Set(ids.map(k=>k.split('@')[0])).size,boards:new Set(ids.map(k=>k.split('/')[1])).size});
+})();
+
+</script>
+  <script>
 // Public-line lookup. Unknown boards, stack depths, sizes or unreachable
 // combinations never borrow a neighbouring node's strategy or EV.
 (() => {
   'use strict';
+  if(!globalThis.RangeLibrary&&typeof require==='function'){
+    require('./library-matching.js');
+    require('./library-data.js');
+    require('./library.js');
+  }
   const table=globalThis.SolvedPolicy;
   const seats=['BB','CO'];
   const keys=table.sides.map(hands=>new Map(hands.map(([k],i)=>[k,i])));
@@ -3283,12 +3870,12 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     const real=c=>c[0]+suits['hscd'.indexOf(c[1])];
     return {canonical,real,turn:s.street>=2?canonical(s.board[3]):null};
   }
-  function decode([player,,actions,data]){
+  function decode([player,,actions,data],sides=table.sides){
     const bytes=atob(data);
     let cursor=0;
     const byte=()=>bytes.charCodeAt(cursor++);
     const word=()=>byte()|byte()<<8;
-    const rows=table.sides[player].map(()=>{
+    const rows=sides[player].map(()=>{
       const head=byte();
       if(head===255)return null;
       const tag=head<<8|byte(), pure=(tag>>10)&3;
@@ -3319,6 +3906,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   // The offline edition embeds every node. Pages sends only the public
   // turn card's file, shared by all hands and all lines on that board.
   function prepare(s){
+    if(!identify(s))return RangeLibrary.prepare(s);
     if(!table.files||s.street<2||s.done||location.protocol==='file:')return null;
     const card=identify(s)?.turn;
     const file=table.files[card];
@@ -3442,7 +4030,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   // Do not teach frequencies contradicting the exported counterfactual EVs.
   // Preserve the source mix for the audit. This is a local EV comparison.
   function lookup(s){
-    const result=readPolicy(s);
+    const result=identify(s)?readPolicy(s):RangeLibrary.lookup(s);
     if(!result)return null;
     const actions=result.actions;
     const best=actions.reduce((a,b)=>a.ev>=b.ev?a:b);
@@ -3453,22 +4041,22 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     const original=actions.map(a=>a.freq);
     for(const a of actions)a.freq=a===best?100:0;
     return {...result,original,reference:true,source:'EV 参考',
-      reason:'该节点的行动频率与收益不一致。这里只按当前模型的最高 EV 给出选择，低频路线请谨慎参考。'};
+      reason:(result.estimated?'翻牌范围为估计值。':'')+'该节点的行动频率与收益不一致。这里只按当前模型的最高 EV 给出选择，低频路线请谨慎参考。'};
   }
   function advise(s,index=null,mode=''){
     if(index!=null||!s.street)return Trainer.advise(s,index);
     const answer=lookup(s);
     if(answer)return answer;
     const fallback=Trainer.advise(s,index);
-    if(mode==='solved'||mode==='intro'){
+    if(mode==='solved'||mode==='intro'||mode==='library'){
       const turn=identify(s)?.turn;
-      const missing=turn&&table.files&&!table.nodes['0.0.'+turn];
-      fallback.reason=(missing?'转牌策略未载入。':'当前行动或手牌超出可用策略范围。')+
+      const missing=(turn&&table.files&&!table.nodes['0.0.'+turn])||RangeLibrary.missing(s);
+      fallback.reason=(missing?(s.street===1?'翻牌策略未载入。':'转牌策略未载入。'):'当前行动或手牌超出可用策略范围。')+
         '已使用'+fallback.source+'。'+fallback.reason;
     }
     return fallback;
   }
-  globalThis.GTOCoach=Object.freeze({advise,lookup,prepare});
+  globalThis.GTOCoach=Object.freeze({advise,lookup,prepare,decode,explain});
 })();
 
 </script>
@@ -3942,7 +4530,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=icon(el.dataset.icon));
   const streetNames=['翻前','翻牌','转牌','河牌'];
   const names={blind:'盲注',call:'跟注',check:'过牌',fold:'弃牌',bet:'下注',raise:'加注到'};
-  const modeNames={intro:'首手示范',full:'自由练习',flop:'翻牌专项',solved:'多街训练',river:'河牌专项'};
+  const modeNames={intro:'首手示范',full:'自由练习',flop:'翻牌专项',solved:'多街训练',library:'随机多街',river:'河牌专项'};
   const counts=[6,7,8], dialog=$('#dialog');
   TableClock.mount();
   const round=v=>Math.round(v*100)/100;
@@ -3962,6 +4550,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   let cashHand=tableSave?.current, practiceHand=read('practice',null);
   Stakes.migrate(bank,cashHand);
   const cash=()=>hand?.mode==='cash';
+  const multiStreet=()=>hand.mode==='solved'||hand.mode==='library';
   // Practice uses the small table's prices. Records keep their original blinds.
   const room=(r=hand)=>Stakes.rooms[r.mode==='cash'?r.tier:0];
   const factor=(r=hand)=>room(r).bb;
@@ -4096,7 +4685,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
         '<div><div class="opponent-name"><b>'+bot.name+'</b><span class="'+bot.id+'">'+bot.style+'</span><small>'+p+'</small></div>'+
         '<p>'+bot.note+'</p></div></div>';
     }).join('');
-    const scope=hand.mode==='solved'?'多街训练中，模型覆盖的决策按求解频率执行，超出范围后恢复对手风格。':hand.index!=null?'河牌专项保留固定下注尺度，风格只影响混合行动的选择。':
+    const scope=multiStreet()?'多街训练中，模型覆盖的决策按求解频率执行，超出范围后恢复对手风格。':hand.index!=null?'河牌专项保留固定下注尺度，风格只影响混合行动的选择。':
       '位置轮换时，同一个对手保留自己的打法。现金桌盲注越高，风格差异越小。';
     modal('本桌对手',lines+'<div class="setting"><label for="style-toggle">在牌桌和行动记录显示风格</label>'+
       '<button class="switch" id="style-toggle" data-do="styles" role="switch" aria-label="显示对手风格" aria-checked="'+prefs.styles+'"></button></div>'+
@@ -4127,8 +4716,9 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
 
   function estimateLabel(a) {
     if (a.reference) return '仅比较当前行动的 EV，未采用混合频率';
+    if (a.model==='gtopen'&&a.solverStreet===2) return (a.estimated?'推定范围':'转牌至河牌')+' · 转牌根可利用度 '+a.pct.toFixed(3)+'%';
     if (a.model==='gtopen') return '翻牌至河牌 · 原树根可利用度 '+a.pct.toFixed(4)+'%';
-    if (a.model==='solved-river') return '河牌重算 · 本街根可利用度 '+a.pct.toFixed(3)+'%';
+    if (a.model==='solved-river') return (a.estimated?'推定范围':'河牌重算')+' · 本街根可利用度 '+a.pct.toFixed(3)+'%';
     if (a.scope) return (a.scope.full?'完整推定范围':'分层抽样')+' · '+a.scope.counts.join(' × ')+' 组 · '+a.scope.iterations+' 轮';
     if (a.model==='ring') return '独立翻前模型 · 参考筹码 '+amount(a.depth);
     if (a.samples) return '条件摊牌模拟 · '+(a.samples/10000)+' 万次';
@@ -4165,7 +4755,10 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
         strategy(last.advice)+(Trainer.loss(last)||Trainer.lossRange(last)?decisionEV(last,hand):'')+'<div class="tip-note">'+reason(last.advice)+'</div>':
         '<div class="quiet">'+icon('CircleCheck')+'<h3>本手无需决策</h3><p>可以开始下一手</p></div>';
     } else if (pending) {
-      html='<div class="quiet">'+icon('Clock3')+'<h3>正在载入转牌策略</h3><p>只需载入这张公共牌的策略</p></div>';
+      const computing=pending.kind==='solve';
+      const title=computing?'正在本机求解转牌':pending.kind==='flop'?'正在载入翻牌策略':'正在载入转牌策略';
+      const note=computing?'按双方范围计算到河牌，通常需要几秒。':'仅载入当前公共牌对应的策略。';
+      html='<div class="quiet">'+icon('Clock3')+'<h3>'+title+'</h3><p>'+note+'</p></div>';
     } else if (!hints) {
       html='<div class="quiet">'+icon('Clock3')+'<h3>等待对手行动</h3><p>轮到你时会更新策略</p></div>';
     } else {
@@ -4215,7 +4808,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     me().bet+l.call+(s.pot+l.call)*.5,l);
   // Include every model size regardless of hand frequencies, also when
   // guidance is hidden. Shortcuts never indicate which action is preferred.
-  const treeSizes=()=>hand.mode==='solved'&&['gtopen','solved-river'].includes(hints?.model)
+  const treeSizes=()=>multiStreet()&&['gtopen','solved-river'].includes(hints?.model)
     ?hints.actions.filter(a=>a.to!=null).map(a=>a.to):[];
   function sizing(l) {
     const high=round(me().bet+l.call);
@@ -4264,7 +4857,8 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
         '<button class="bordered" data-do="review">'+icon('History')+'本手复盘</button>'+
         '<button data-do="'+(showLobby?'lobby':'next')+'" class="primary large">'+(showLobby?'牌桌大厅':'下一手')+' '+icon('ArrowRight')+'</button></div>';
     } else if (pending) {
-      root.innerHTML='<div class="waiting" role="status">正在准备本轮行动…</div>';
+      root.innerHTML='<div class="waiting" role="status">正在准备本轮行动…'+
+        '<button class="bordered" data-do="fast">使用快速估算</button></div>';
     } else if (!myTurn()) {
       root.innerHTML='<div class="waiting">'+face(s.actor)+'<b>'+s.actor+' 正在行动</b><span class="muted">'+streetNames[s.street]+'</span></div>';
     } else {
@@ -4300,13 +4894,14 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   function advance(loaded=false) {
     clearTimeout(botTimer);
     hints=null;size=null;logStreet=s.street;
-    pending=(!loaded&&s.street>=2&&hand.index==null&&hand.unavailable!==s.board[3])?GTOCoach.prepare(s):null;
+    const boardKey=s.board.slice(0,4).join('');
+    pending=(!loaded&&!s.done&&!me().folded&&s.street>=1&&hand.index==null&&hand.unavailable!==boardKey)?GTOCoach.prepare(s):null;
     if(pending){
       const current=hand, request=pending;
       render();save();
       request.then(ok=>{
         if(current!==hand||request!==pending)return;
-        if(!ok)hand.unavailable=s.board[3];
+        if(!ok)hand.unavailable=boardKey;
         advance(true);
       });
       return;
@@ -4335,7 +4930,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   function botTurn() {
     if (dialog.open) {botTimer=setTimeout(botTurn,250);return}
     const advice=GTOCoach.advise(s,hand.index,hand.mode);
-    const solved=hand.mode==='solved'&&['gtopen','solved-river'].includes(advice.model);
+    const solved=multiStreet()&&['gtopen','solved-river'].includes(advice.model);
     const move=solved?Trainer.select(advice):Opponents.select(s,advice,hand.tier??0);
     // A resumed game can contain decisions from before the styles update.
     hand.styledFrom??=s.history.length;
@@ -4359,6 +4954,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   }
   function lobby() { Lobby.show(bank,cashHand,cash(),modal,icon,!!practiceHand&&!practiceHand.state.done,tablePicker('lobby')) }
   function restore(h) {
+    if(pending)RangeLibrary.cancel();
     clearTimeout(botTimer);
     if (dialog.open) dialog.close();
     previousBoard=0;hand=h;s=h.state;
@@ -4389,8 +4985,11 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     let pos=prefs.pos;
     if (pos==='rotate') pos=s?Poker.nextPosition(s.hero,prefs.count):'BTN';
     if (mode==='flop'||mode==='solved') pos=s?.hero==='BB'?'CO':'BB';
-    s=Trainer.create(mode,pos,index,prefs.count);
+    if(pending)RangeLibrary.cancel();
+    const side=mode==='library'&&hand?.mode==='library'?1-(hand.side||0):0;
+    s=mode==='library'?RangeLibrary.deal(side):Trainer.create(mode,pos,index,prefs.count);
     hand={state:s,mode,index,id:++seq,decisions:[]};
+    if(mode==='library')hand.side=side;
     write('seq',seq);previousBoard=0;
     advance();
   }
@@ -4423,6 +5022,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     modal('自由练习','<p>这里的练习不计入现金桌盈亏和升桌成绩。实战中的手牌会暂停，返回牌桌大厅即可继续。</p>'+tablePicker('modes')+
       (practiceHand&&!practiceHand.state.done&&cash()?link('resume-free','继续上次练习',modeTitle(practiceHand)+' · 第 '+practiceHand.id+' 手'):'')+
       link('deal','随机练习',prefs.count+' 人桌 · 从翻前开始，可换牌、固定位置','full')+
+      link('deal','随机多街训练','GTOpen · '+RangeLibrary.routes+' 条翻前路线，'+RangeLibrary.count+' 个局面随机练习','library')+
       link('deal','多街训练','GTOpen · K-7-2 双色翻牌，随机手牌，轮换 CO 和大盲','solved')+
       link('deal','翻牌专项','CO 对大盲，轮换位置，随机翻牌','flop')+
       link('spots','河牌专项','8 个固定牌面，练习价值下注、诈唬与跟注')+
@@ -4445,12 +5045,14 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
   }
   function about() {
     const current=hints?.actions.some(a=>a.ev!=null)&&prefs.show?'<h3>当前模型的行动收益</h3>'+strategy(hints,true)+
-      '<p>EV 是从此刻开始的期望净收益，以当前牌桌的金额显示。'+(hints.reference?'此处只参考当前 EV。原始混合频率与收益冲突，未用于指引或评分。':hand.index!=null?'本场景未取整平均策略的可利用度约 ¥'+(hints.gap*factor()).toFixed(5)+'。':hints.model==='gtopen'?'GTOpen 原始策略经过 '+hints.iterations+' 轮迭代，整棵树根节点的可利用度约占起始底池 '+hints.pct.toFixed(4)+'%。频率和金额已取整。':hints.model==='solved-river'?'根据双方到达河牌的范围重新求解 '+hints.iterations+' 轮，本街根节点可利用度约为本街起始底池的 '+hints.pct.toFixed(3)+'%。':hints.scope?'本次使用'+estimateLabel(hints)+'。计算假定本轮结束后直接摊牌。':'估算取决于指定的行动范围和后续跟注假设。')+'</p>':'';
+      '<p>EV 是从此刻开始的期望净收益，以当前牌桌的金额显示。'+(hints.reference?'此处只参考当前 EV。原始混合频率与收益冲突，未用于指引或评分。':hand.index!=null?'本场景未取整平均策略的可利用度约 ¥'+(hints.gap*factor()).toFixed(5)+'。':hints.model==='gtopen'?(hints.estimated?'双方范围根据翻牌行动估计。':'')+'GTOpen 原始策略经过 '+hints.iterations+' 轮迭代，'+(hints.solverStreet===2?'转牌':'翻牌')+'根节点的可利用度约占该街起始底池 '+hints.pct.toFixed(4)+'%。频率和金额已取整。':hints.model==='solved-river'?'根据双方到达河牌的范围重新求解 '+hints.iterations+' 轮，本街根节点可利用度约为本街起始底池的 '+hints.pct.toFixed(3)+'%。':hints.scope?'本次使用'+estimateLabel(hints)+'。计算假定本轮结束后直接摊牌。':'估算取决于指定的行动范围和后续跟注假设。')+'</p>':'';
     modal('指引的计算方式',current+
       '<h3>翻前范围表</h3><p>使用 6 人桌、标准买入 '+amount(100)+'、无抽水的 78 个近似求解节点。7 人和 8 人桌各自使用独立求解的翻前表，按有效筹码选用 '+[25,50,100].map(v=>amount(v)).join('、')+' 三档模型之一。每次首开只展开第一位继续者，翻后价值为近似值，标注为「翻前估算」。非标准筹码、特殊尺度和多人跟注等表外情况也使用估算。</p>'+
       '<h3>翻前全下估算</h3><p>6 人桌标准全下路线按对手推注和前面各家弃牌的范围，模拟 30 万至 200 万次摊牌，比较估计权益与跟注门槛。其他封闭行动按实际范围和边池估算。小盲对大盲且前面全弃、有效筹码为 '+amount(1)+' 至 '+amount(10)+' 时，另用盲位推弃模型，不比较平跟或小额加注。</p>'+
-      '<h3>GTOpen 多街</h3><p>六人桌，双方起始各 '+amount(100)+'。CO 开到 '+amount(2.5)+'，大盲跟注，翻牌为 K♥ 7♠ 2♠ 或等价花色。翻牌可下注 '+amount(2)+' 或 '+amount(4.13)+'，转牌可下注约 2/3 底池，河牌可下注约 3/4 底池。每街最多加注一次。全部金额按最小筹码取整。</p>'+
-      '<p>翻牌和转牌使用 <a href="https://github.com/MatthewPDingle/GTOpen/tree/49a0448988b53a7bea551075a1777c2aaf181b64" target="_blank" rel="noopener">GTOpen</a> 离线求出的多街策略。发到河牌时，按之前各次行动的概率更新双方范围，再用 CFR+ 重新求解。根节点可利用度衡量指定模型整体的收敛程度，单手误差可能更大。</p>'+
+      '<h3>GTOpen 多街</h3><p>六人桌翻后单挑，起始有效筹码 '+amount(100)+'，无抽水。现金桌和随机练习会自动匹配翻前行动、筹码、牌面和下注金额。包含 '+RangeLibrary.routes+' 条翻前路线、'+RangeLibrary.boards+' 类翻牌，共 '+RangeLibrary.count+' 个新局面，覆盖首开后大盲跟注和 3-bet（再加注）底池。翻牌可下注约 1/3 底池，转牌约 2/3，河牌约 3/4。每街最多加注一次。</p>'+
+      '<p>原有的 CO 开到 '+amount(2.5)+'、大盲跟注、K♥ 7♠ 2♠ 双色牌面单独保留两种翻牌下注金额，分别为 '+amount(2)+' 和 '+amount(4.13)+'。等价花色及翻牌顺序均可匹配。</p>'+
+      '<p>翻牌和转牌使用 <a href="https://github.com/MatthewPDingle/GTOpen/tree/49a0448988b53a7bea551075a1777c2aaf181b64" target="_blank" rel="noopener">GTOpen</a> 求解。新库的翻牌策略已预先算好，原始模型的根节点可利用度不超过底池的 0.10%。转牌按双方之前的行动频率更新范围，在本机求解至河牌，达标上限为转牌底池的 0.15%。原有双色牌面保留预先算好的转牌。河牌按到达范围用 CFR+ 重新求解。</p>'+
+      '<p>「转牌推演」用于翻前路线匹配、翻牌未收录的情况。此时会根据公开行动推定双方范围。可利用度只衡量给定范围和下注尺度下的整体收敛程度，无法保证范围准确或每手牌都同样精确。<a href="data:text/plain;charset=utf-8;base64,'+SolverNotices+'" download="RiverLab-Licenses.txt">下载开源许可说明</a></p>'+
       '<p>选择树外金额、范围外手牌或数据不可用时，指引会注明当前使用的估算模型。「EV 参考」表示本局面的行动频率与收益不一致，此时只比较当前行动的 EV。加注的 5% 评分宽容度不参与策略匹配和 EV 计算。</p>'+
       '<h3>单街估算</h3><p>单挑时，依据公开行动估计双方范围，优先使用全部推定组合，过宽时按权重分层抽样。等价花色和翻牌顺序使用统一的表示。枚举后续公共牌。CFR+ 求解一轮有限下注，假设该轮结束后直接摊牌。实际后续下注可能改变最佳行动。</p>'+
       '<h3>多人及多次加注</h3><p>区分后位跟注或弃牌时的底池金额与分池资格，再按范围估算。若跟注即可摊牌，直接核算可分得的金额。后续再加注及未来下注没有完全展开。此类提示只用作练习参考。</p>'+
@@ -4462,6 +5064,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     modal('学习指南','<h3>从小额桌开始</h3><p>在牌桌大厅选择 6、7 或 8 人桌。新人数从下一手生效，保留桌上筹码和升桌进度。每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
       link('rules','现金桌规则','买入、补齐、离桌与升桌条件')+
       link('opponent','认识本桌对手','点击牌桌上的对手头像，查看或隐藏打法标签')+
+      '<h3>随机练习多街决策</h3><p>在「自由练习」选择「随机多街训练」。每手从已求解的翻牌局面中随机抽取，双方按范围重新发牌，你会轮换先行动和后行动的位置。想复习同一类牌面时，可选择下方的「多街训练」。</p>'+
       '<h3>用同一类翻牌反复练习</h3><p>在「自由练习」选择「多街训练」。每手轮换 CO 和大盲，重新发手牌、转牌和河牌。想留在求解范围内，可以选用标出的模型金额。点击频率旁的金额只会填入筹码，确认后才会下注。</p>'+
       '<h3>先做决定，再检查理由</h3><p>先关掉 GTO 指引，判断范围与价格，再独立行动。每手结束后点「本手复盘」，对照当时的建议，逐轮检查思路。输赢受发牌影响，不能单凭结果评价决策。</p>'+
       '<p>主策略建议加注时，实际加注到的总额与建议值相差不超过 5% 就算符合主策略。例如建议加注到 ¥20，合法范围内的 ¥19 到 ¥21 都算正确，含两端。牌局仍按实际金额结算。</p>'+
@@ -4548,7 +5151,7 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     const state=r.state,hero=state.hero,p=state.players.find(x=>x.pos===hero);
     const decisions=r.decisions.map((d,i)=>'<section class="decision"><div class="table-title"><b>'+streetNames[d.street]+' · 底池 '+amount(d.pot,r)+
       '</b>'+mini(d.board)+'</div><p>你选择了'+label(d.move,d.call,r)+'　<b>'+Trainer.evaluate(d)+'</b></p>'+
-      decisionEV(d,r)+'<div class="muted">'+d.advice.source+(d.modelRevision===2?'':' · 旧版指引')+(d.hidden?' · 已隐藏指引':' · 开启指引')+
+      decisionEV(d,r)+'<div class="muted">'+d.advice.source+(d.advice.estimated?' · 推定范围':'')+(d.modelRevision===2?'':' · 旧版指引')+(d.hidden?' · 已隐藏指引':' · 开启指引')+
       (Number.isInteger(d.turnSecond)?' · 秒针 '+String(d.turnSecond).padStart(2,'0'):'')+'</div>'+strategy(d.advice,true,false,r)+
       '<div class="tip-note">'+reason(d.advice,r)+'</div></section>').join('');
     const visible=state.result.showdown?state.players.filter(o=>o!==p&&!o.folded).map(o=>'<div class="row showdown">'+mini(o.cards)+o.pos+' · '+Poker.describe(state.result.scores[o.pos])+'</div>').join(''):'';
@@ -4579,6 +5182,12 @@ globalThis.SolvedPolicy={"revision":"49a0448988b53a7bea551075a1777c2aaf181b64","
     lobby();
   }
   const commands={
+    fast:()=>{
+      if(!pending)return;
+      hand.unavailable=s.board.slice(0,4).join('');
+      RangeLibrary.cancel();
+      advance(true);
+    },
     clock:()=>TableClock.open(modal,myTurn()?hand.turnSecond:null,prefs.show?(hints?.reference?{actions:[]}:hints):null,Poker.legal(s).call,label),
     train:()=>{if(dialog.open)dialog.close();if(document.body.classList.contains('focus'))focus()},
     lobby,players:choosePlayers,seat:i=>seat(Number(i)),rules:()=>Lobby.rules(modal,icon),
