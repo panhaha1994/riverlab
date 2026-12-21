@@ -220,10 +220,29 @@ dialog.wide {width:min(624px,96vw)}
 .inside .strategy {margin-top:12px}
 .option,.record,.setting {width:100%;padding:16px 0;justify-content:space-between;text-align:left;gap:16px}
 .option,.record {border-top:1px solid var(--line)}
-.record span {flex:1}
 .option small,.record small {display:block;color:var(--muted);font-size:13px;margin-top:4px}
 .option .icon,.record .icon {color:var(--muted)}
 .option .mini {margin-top:8px}
+.wide.archive .inside {padding-block:0 16px}
+.archive-tools {display:flex;align-items:center;justify-content:space-between;gap:6px;position:sticky;top:0;z-index:1;background:white;padding:10px 0;font-size:14px;color:var(--body)}
+.archive-tools button {font-size:13px;font-weight:500;gap:5px;border-radius:8px;padding:0 10px;min-height:36px;border:1px solid var(--line)}
+.archive-tools button[aria-pressed=true] {color:var(--accent);background:var(--tint);border-color:#8dc9b0}
+.archive-tools .icon {width:16px}
+.review-only .record[data-review=false] {display:none}
+.record {display:grid;grid-template-columns:auto 1fr 112px 104px 18px;gap:12px;padding:14px 0}
+.record:enabled:hover {background:#f7faf8}
+.record-info small,.record-grade small {margin-top:2px}
+.record-net {text-align:right;white-space:nowrap}
+.record-grade {color:var(--body);font-size:14px;white-space:nowrap}
+.record-grade small {color:inherit;font-size:13px}
+.record-grade[data-status=main] {color:var(--accent)}
+.record-grade[data-status=mixed] {color:#356588}
+.record-grade[data-status=partial] {color:#955405}
+.record-grade[data-status=miss] {color:#ae413e}
+.record-grade[data-status=none] small {color:var(--muted);margin:0}
+.archive-back {margin-left:-8px;margin-right:6px}
+.archive-back + h2 {margin-right:auto}
+.archive .archive-note {margin:0;border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--muted)}
 .foot {margin-top:24px;justify-content:flex-end}
 .setting {padding:8px 0}
 select {border:1px solid #ccd5d1;border-radius:8px;background:white;padding:8px 12px;width:152px}
@@ -640,9 +659,23 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .dialog-head h2 { font-size: 17px }
   .record { gap: 6px }
   .record .mini { flex: none }
+  .wide.archive .inside { padding: 0 16px 16px }
+  .archive-tools button { min-height: 40px }
+  .archive-back { margin-left: -8px; margin-right: 2px }
   .wide.lobby .inside { padding: 12px 16px 16px }
 }
 @media (max-width: 560px) {
+  .archive-tools { font-size: 13px; padding: 6px 0 }
+  .archive-tools button { font-size: 13px; padding: 0 8px }
+  .record { grid-template-columns: auto auto 1fr auto 16px; gap: 4px 8px }
+  .record .mini { grid-column: 1; grid-row: 1 / 3 }
+  .record-info { display: contents }
+  .record-info b { grid-column: 2 / 4; grid-row: 1 }
+  .record-info small { grid-column: 2; grid-row: 2; margin: 0 }
+  .record-grade { grid-column: 3 / 5; grid-row: 2; display: flex; justify-content: end; align-items: center; font-size: 12px; gap: 6px }
+  .record-grade small { font-size: inherit; margin: 0 }
+  .record-net { grid-column: 4; grid-row: 1 }
+  .record > .icon { width: 16px; grid-column: 5; grid-row: 1 / 3 }
   :root { --gap: 8px; --gutter: 8px }
   .header-inner .brand { font-size: 20px }
   .brand img { width: 26px; height: 26px }
@@ -681,6 +714,10 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .side-head .switch[aria-checked=true]:before { transform: translateX(18px) }
 }
 @media (max-width: 374px) {
+  .wide.archive .inside { padding-inline: 10px }
+  .archive-tools { font-size: 12px }
+  .archive-tools button { font-size: 12px; padding: 0 6px; gap: 3px }
+  .record { grid-template-columns: auto auto 1fr auto; column-gap: 6px }
   .header-inner .brand { font-size: 17px; letter-spacing: -.4px; gap: 4px }
   .header-inner .brand img { width: 22px; height: 22px }
   .header-tools .square, .header-tools .guide, .header-tools .profile { width: 36px }
@@ -2271,24 +2308,39 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return advice.actions.find(a => (pick -= a.freq) < 0) || advice.actions.at(-1);
   }
 
-  function evaluate({move, advice}) {
+  const grades = Object.freeze({
+    main:'符合主策略', mixed:'符合混合策略', size:'不同下注尺度', miss:'值得复盘'
+  });
+  function grade({move, advice}) {
     const {actions} = advice;
     const same = actions.filter(a => a.type === move.type && a.freq > 0);
-    if (!same.length) return '值得复盘';
+    if (!same.length) return 'miss';
+    const highest = Math.max(...actions.map(a => a.freq));
     if (move.type === 'raise') {
       // Grade the street total in whole chips, including both 5% boundaries.
       // Use the highest frequency shown in the coach, including tied sizes.
-      const highest = Math.max(...actions.map(a => a.freq));
       const actual = Math.round(move.to * 100);
       const matches = same.some(a => {
         const target = Math.round(a.to * 100);
         return a.freq === highest && target > 0 && Math.abs(actual - target) * 100 <= target * 5;
       });
-      if (matches) return '符合主策略';
+      if (matches) return 'main';
     }
     const match = same.find(a => a.to == null || Math.abs(a.to - move.to) < .02);
-    if (!match) return '不同下注尺度';
-    return match.freq >= 50 ? '符合主策略' : '符合混合策略';
+    if (!match) return 'size';
+    return match.freq === highest ? 'main' : 'mixed';
+  }
+  const evaluate = decision => grades[grade(decision)];
+
+  // Regrade saved decisions from their original advice, without changing the record.
+  function summarize(decisions) {
+    const total = decisions.length;
+    const results = decisions.map(grade);
+    const main = results.filter(g => g === 'main').length;
+    const review = results.some(g => g === 'miss' || g === 'size');
+    const status = !total ? 'none' : main === total ? 'main' :
+      !review ? 'mixed' : main ? 'partial' : 'miss';
+    return {main, total, status, review};
   }
 
   function create(mode, pos, index) {
@@ -2323,7 +2375,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     for (const a of steps) Poker.act(s,...a);
     return s;
   }
-  globalThis.Trainer = Object.freeze({seats,range,handInfo,outcomes,advise,select,evaluate,create});
+  globalThis.Trainer = Object.freeze({seats,range,handInfo,outcomes,advise,select,evaluate,summarize,create});
 })();
 
 </script>
@@ -3117,17 +3169,45 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
         '<small>轮初 '+amount(before,r)+'</small></div>'+events(state.history,i,state.hero,r)+(!line.length?'<p>本轮尚未行动</p>':'');
     }).join('');
   }
-  function archive() {
-    const count=records.flatMap(r=>r.decisions).length;
-    const rows=records.map(r=>{
-      const p=r.state.players.find(x=>x.pos===r.state.hero);
-      return '<button class="record" data-do="review" data-id="'+r.id+'">'+mini(p.cards)+
-        '<span><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+' · '+r.decisions.length+' 次决策</small></span><b>'+receiptNet(r)+'</b>'+icon('ChevronRight')+'</button>';
-    }).join('');
-    modal('训练记录',rows?'<p>最近 '+records.length+' 手，共 '+count+' 次决策。记录仅保存在本机，最多保留 80 手。</p>'+rows:
+  const archiveView={only:false,scroll:0,id:null};
+  const gradeLabels={main:'全部符合',partial:'部分符合',miss:'未符合',mixed:'含混合策略',none:'无需决策'};
+  function archive(back=false) {
+    if (!records.length) return modal('训练记录',
       '<div class="quiet">'+icon('History')+'<h3>还没有已完成的牌局</h3><p>打完第一手后，就可以在这里逐轮复盘。</p><button data-do="close" class="primary large">继续训练</button></div>');
+    if (!back) archiveView.only=false;
+    const hands=records.map(record=>({record,...Trainer.summarize(record.decisions)}));
+    const count=hands.reduce((n,h)=>n+h.total,0);
+    const flagged=hands.filter(h=>h.review).length;
+    const rows=hands.map(({record:r,main,total,status,review})=>{
+      const p=r.state.players.find(x=>x.pos===r.state.hero);
+      return '<button class="record" data-do="review" data-id="'+r.id+'" data-review="'+review+'">'+mini(p.cards)+
+        '<span class="record-info"><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+'</small></span>'+
+        '<span class="record-grade" data-status="'+status+'">'+
+        (total?'<b>主策略 '+main+'/'+total+'</b>':'')+'<small>'+gradeLabels[status]+'</small></span>'+
+        '<b class="record-net">'+receiptNet(r)+'</b>'+icon('ChevronRight')+'</button>';
+    }).join('');
+    modal('训练记录','<div class="archive-tools"><span>最近 '+hands.length+' 手 · '+count+' 次决策</span>'+
+      '<button data-do="review-only" aria-pressed="'+archiveView.only+'" '+(!flagged?'disabled':'')+'>'+
+      icon('ListFilter')+'只看待复盘 ('+flagged+')</button></div>'+rows+
+      '<p class="archive-note">「主策略 2/3」表示 3 次决策中有 2 次符合主策略。待复盘只收录有「不同下注尺度」或「值得复盘」的手牌。记录仅保存在本机，最多保留 80 手。</p>',true);
+    dialog.classList.add('archive');
+    dialog.classList.toggle('review-only',archiveView.only);
+    if (back) {
+      $('.inside').scrollTop=archiveView.scroll;
+      $('.record[data-id="'+archiveView.id+'"]')?.focus({preventScroll:true});
+    }
+  }
+  function filterArchive() {
+    archiveView.only=!archiveView.only;
+    dialog.classList.toggle('review-only',archiveView.only);
+    $('.archive-tools button').setAttribute('aria-pressed',String(archiveView.only));
+    $('.inside').scrollTop=0;
   }
   function review(id) {
+    if (id) {
+      archiveView.scroll=$('.inside').scrollTop;
+      archiveView.id=id;
+    }
     const r=id?records.find(r=>r.id===Number(id)):hand;
     const state=r.state,hero=state.hero,p=state.players.find(x=>x.pos===hero);
     const decisions=r.decisions.map((d,i)=>'<section class="decision"><div class="table-title"><b>'+streetNames[d.street]+' · 底池 '+amount(d.pot,r)+
@@ -3140,9 +3220,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       visible+(r.receipt?'<p>'+modeTitle(r)+' · 盲注 '+Lobby.blinds(room(r))+'。开局 '+amount(p.initial,r)+'，结束 '+amount(p.stack,r)+'，结算后总资金 '+Lobby.fmt(r.receipt.balance)+'。</p>':'')+
       '<p>'+summary(state)+'。EV 以当时的决策点为起点，策略只适用于对应模型。</p>'+
       (decisions||'<p>本手没有需要你作出的决策。</p>')+
-      '<details><summary>全部行动</summary>'+history(r)+'</details><div class="foot"><button data-do="archive" class="bordered">训练记录</button>'+
+      '<details><summary>全部行动</summary>'+history(r)+'</details><div class="foot"><button data-do="archive" '+(id?'data-id="back" ':'')+'class="bordered">训练记录</button>'+
       (state!==s?'<button class="large primary" data-do="close">回到牌桌</button>':
         cash()&&(!bank.table||bank.table.stack<room().bb)?'<button class="large primary" data-do="lobby">牌桌大厅</button>':'<button class="large primary" data-do="next">下一手</button>')+'</div>');
+    if (id) $('.dialog-head').insertAdjacentHTML('afterbegin','<button class="square archive-back" data-do="archive" data-id="back" aria-label="返回训练记录">'+icon('ArrowLeft')+'</button>');
   }
   function focus() {
     const on=document.body.classList.toggle('focus');
@@ -3168,7 +3249,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     'resume-free':()=>{if(practiceHand)restore(practiceHand)},
     refill:()=>manageTable(Stakes.refill),topup:()=>manageTable(Stakes.topUp),leave:()=>manageTable(Stakes.leave),
     mode:modes,spots,river:i=>deal('river',Number(i)),deal:mode=>deal(mode),next:()=>deal(),move:play,
-    toggle,close:()=>dialog.close(),ranges,about,settings,guide,archive,review,expand:focus,
+    toggle,close:()=>dialog.close(),ranges,about,settings,guide,archive:id=>archive(id==='back'),'review-only':filterArchive,review,expand:focus,
     history:()=>modal('本手行动记录',history()),
     profile:()=>modal('选择头像','<div class="avatars">'+Array.from({length:6},(_,i)=>'<button data-do="avatar" aria-label="头像 '+(i+1)+'" data-id="'+i+'" class="'+(i===prefs.avatar?'on':'')+'">'+avatar(i)+'</button>').join('')+'</div>'),
     avatar:i=>{prefs.avatar=Number(i);dialog.close();render()},
