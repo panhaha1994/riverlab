@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="在六人桌模拟德州扑克，练习位置、下注尺度与混合策略。仅使用虚拟练习分，牌局和记录保留在本机。">
+  <meta name="description" content="在六人模拟现金桌练习德州扑克的位置、下注尺度与混合策略。全部金额仅供训练，牌局和记录保留在本机。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="RiverLab">
   <meta name="mobile-web-app-capable" content="yes">
@@ -122,8 +122,8 @@ nav .current:after {content:"";position:absolute;background:var(--accent);bottom
 .stepper button {height:100%;width:34px;color:var(--body)}
 .stepper button:enabled:hover {background:var(--base)}
 .stepper .icon {width:16px}
-.stepper input {width:58px;border:none;text-align:right;padding:0 4px 0 0;font-weight:600;height:100%;outline-offset:-2px}
-.stepper span{font-weight:500;font-size:13px;padding-right:6px}
+.stepper input {width:62px;border:none;text-align:center;padding:0;font-weight:600;height:100%;outline-offset:-2px}
+.stepper span{font-weight:500;font-size:14px;color:var(--muted);padding-left:2px}
 input[type=range] {appearance:none;flex:1;min-width:52px;background:linear-gradient(to right,#10885e var(--progress),#e0e5e3 var(--progress));height:5px;border-radius:4px;cursor:pointer;margin:0;touch-action:pan-y}
 input[type=range]::-webkit-slider-thumb {appearance:none;width:18px;height:18px;background:white;border-radius:50%;border:4px solid var(--accent);box-shadow:0 1px 3px #091f1726}
 input[type=range]::-moz-range-thumb {width:12px;height:12px;border:4px solid var(--accent);background:white;border-radius:50%}
@@ -403,11 +403,8 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   *,*::before,*::after {animation:none!important;transition:none!important}
 }
 
-/* Practice tables */
+/* Simulated cash tables */
 [hidden] {display:none!important}
-#units {border:1px solid var(--line);background:#f0f3f2;padding:3px;gap:1px;border-radius:9px;color:var(--muted)}
-#units span {min-width:32px;display:grid;place-items:center;height:24px;border-radius:6px;font-size:12px;font-weight:600}
-#units[aria-pressed=false] span:first-child,#units[aria-pressed=true] span:last-child {background:white;box-shadow:0 1px 3px #14211e24;color:var(--accent)}
 .cash .skip {color:#325147;font-size:14px;font-weight:600;gap:6px;white-space:nowrap}
 .cash .skip .icon {color:var(--accent)}
 #stakes {display:flex;align-items:center;margin:0 clamp(20px,2.3vw,40px);min-height:40px;padding-bottom:8px;font-size:13px;color:var(--muted);gap:20px}
@@ -424,12 +421,19 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
 .ledger small,.room-copy h3 span,.room-head .room-closed,.bank-rule {color:var(--muted);font-size:13px;font-weight:400}
 .ledger b,.ledger strong {font-size:18px;line-height:30px;font-weight:600}
 .ledger strong {font-size:23px;color:var(--accent)}
-.room {padding:20px 0;border-bottom:1px solid var(--line)}
+.ledger-total,.table-options {display:flex;align-items:center;gap:12px;color:var(--body);font-size:13px}
+.ledger-total {padding:7px 18px 9px;justify-content:space-between;border-bottom:1px solid var(--line)}
+.table-options {margin:12px 0 0 66px;flex-wrap:wrap}
+.table-options span {margin-right:auto}
+.table-options .bordered {padding:0 12px;height:34px;font-size:13px}
+.table-options .subtle {color:var(--muted)}
+.outcome b.loss {color:#a04945}
+.room {padding:18px 0;border-bottom:1px solid var(--line)}
 .room-chip {width:50px;height:50px;flex:none}
 .room-head,.room-copy h3,.room-stats,.requirements,.lobby-foot,.replenish {display:flex;align-items:center}
 .room-head {gap:16px}
 .room-copy {flex:1;min-width:0}
-.room-copy h3 {font-size:17px;gap:12px}
+.room-copy h3 {font-size:17px;gap:4px 12px;flex-wrap:wrap}
 .room-copy h3 span {font-size:14px;font-weight:500;color:var(--body)}
 .room-copy p:last-child {font-size:13px;line-height:1.5;color:var(--muted);margin:4px 0 0}
 .room-head .room-closed,.room-head .primary {min-width:100px;font-size:14px;height:40px;padding:0 16px;font-weight:500}
@@ -482,6 +486,8 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .room {padding:16px 0}
   .lobby-foot {gap:6px;flex-wrap:wrap}
   .lobby-foot .subtle,.lobby-foot .bordered {font-size:13px}
+  .table-options {margin-left:0;gap:8px;font-size:12px}
+  .ledger-total {padding:6px 10px 8px}
   .ledger {padding:12px;gap:8px}
   .ledger strong {font-size:19px}
   .ledger b {font-size:16px}
@@ -512,6 +518,7 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .ledger small {font-size:12px}
   .ledger strong {font-size:16px}
   .ledger b {font-size:14px}
+  .room-copy h3 {gap:3px 6px}
 }
 
 </style>
@@ -581,13 +588,14 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   }
   #slider::-webkit-slider-thumb { width: 22px; height: 22px }
   #slider::-moz-range-thumb { width: 14px; height: 14px }
-  #scenario, .skip, .subtle, .source, .fill, .roll, .about, .switch, #units { position: relative }
+  #scenario, .skip, .subtle, .source, .fill, .roll, .about, .switch { position: relative }
   #scenario:after, .skip:after, .subtle:after, .source:after, .fill:after, .roll:after,
-  .about:after, .switch:after, #units:after {
+  .about:after, .switch:after {
     content: ""; position: absolute; left: -4px; right: -4px;
     top: 50%; height: 40px; transform: translateY(-50%)
   }
   .switch:after, .about:after { left: -10px; right: -10px }
+  .table-options .subtle:after { right: 0 }
   .about { margin-left: 4px }
   .streets button { padding: 8px 0 10px }
   .scroll-log { top: 48px }
@@ -664,9 +672,8 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .p3 .hole.reveal { left: 76% }
   .cash .act { font-size: clamp(12px, 3.65vw, 15px) }
   .actions { grid-template-columns: .72fr 1fr 1.3fr }
-  .stepper span { padding-right: 2px }
+  .stepper span { padding: 0 }
   .cash #stakes { font-size: 12px; gap: 0 12px }
-  .cash #units span { min-width: 26px; font-size: 12px }
   .bar { min-height: 44px }
   #scenario { font-size: 15px }
   .side-head .switch { width: 44px; height: 26px }
@@ -679,7 +686,6 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
   .header-tools .square, .header-tools .guide, .header-tools .profile { width: 36px }
   .cash #stakes { font-size: 11px; margin-inline: 8px; gap: 0 8px }
   .cash .bar, #controls { padding-inline: 8px }
-  .cash #units span { min-width: 23px }
   .cash .bar { gap: 4px }
   .wide.lobby .inside { padding: 10px }
   .room-chip { width: 32px; height: 32px }
@@ -751,9 +757,8 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
     <section class="arena box" aria-label="德州扑克训练桌">
       <div class="bar">
         <button id="scenario" data-do="mode" title="切换训练场景" aria-haspopup="dialog"></button>
-        <div class="meta"><span>6 人桌</span><b>·</b><span>100 BB</span><b>·</b><span id="counter"></span></div>
+        <div class="meta"></div>
         <div class="spacer"></div>
-        <button data-do="units" id="units" title="切换练习分和大盲显示" aria-label="按练习分显示" aria-pressed="false" hidden><span>BB</span><span>分</span></button>
         <button data-do="next" class="skip" title="跳过当前手牌并重新发牌"><i data-icon="Shuffle"></i><span>换一手</span></button>
         <span class="vline"></span>
         <button data-do="expand" id="expand" class="square" title="放大牌桌" aria-label="放大牌桌"><i data-icon="Maximize"></i></button>
@@ -939,6 +944,16 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       type: high === 0 ? 'bet' : 'raise'};
   }
 
+  // Offer sizes only up to what a live opponent can match. If the opponent is
+  // shorter than a minimum raise, the unmatched part is returned at settlement.
+  function effective(s) {
+    const l = legal(s);
+    if (!l.canRaise) return l.max;
+    const limit = Math.max(...s.players.filter(p => !p.folded && p.pos !== s.actor)
+      .map(p => bb(chips(p.stack) + chips(p.bet))));
+    return Math.min(l.max, Math.max(l.min, limit));
+  }
+
   function act(s, type, to) {
     if (s.done) throw new Error('本手已结束');
     const i = s.players.findIndex(p => p.pos === s.actor), p = s.players[i];
@@ -1026,7 +1041,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     s.result = {winners, showdown, net, awards, refunds, scores, pots};
   }
 
-  globalThis.Poker = Object.freeze({create, legal, act, score, category, describe, deck});
+  globalThis.Poker = Object.freeze({create, legal, effective, act, score, category, describe, deck});
 })();
 
 </script>
@@ -1207,7 +1222,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const n = raises.length;
     const best = actions.reduce((a, b) => a.freq >= b.freq ? a : b);
     const folds = best.type === 'fold';
-    const action = a => a.type === 'raise' ? a.to === legal.max ? '全下' : '加到 ' + a.to + ' BB'
+    const action = a => a.type === 'raise' ? a.to === ctx.stack ? '全下' : '加到 ' + a.to + ' BB'
       : {check: '过牌', fold: '弃牌', call: '跟注'}[a.type];
     const cue = actions.length > 1
       ? actions.slice().sort((a, b) => b.freq - a.freq).map(action).join('、') + '都在策略中'
@@ -1216,14 +1231,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     if (!n && !calls) {
       title = names[pos] + '首开范围';
       const note = {UTG: '身后还有五人', HJ: '身后还有四人', CO: '只剩按钮位和盲位', BTN: '翻后有位置优势', SB: '只需对抗大盲，翻后却要先行动'}[pos];
-      context = note + '，首开范围约 ' + rangePercent(pos) + '%。';
+      context = note + (exact ? '，首开范围约 ' : '，参考表的首开范围约 ') + rangePercent(pos) + '%。';
     } else if (!n) {
       title = '面对平跟入池';
       context = legal.canCheck ? '大盲已足额投入，过牌即可看翻牌。' : '已有玩家平跟，隔离加注能减少进入翻牌的人数。';
     } else if (allIn) {
       title = '面对全下';
       context = '跟注需补 ' + legal.call + ' BB。';
-      if (ctx.closed && ctx.even) context += '盈亏平衡需 ' + (price * 100).toFixed(1) + '% 摊牌权益。';
+      if (ctx.closed) context += '盈亏平衡需 ' + (price * 100).toFixed(1) + '% 摊牌权益。';
     } else if (calls) {
       title = '多人底池决策';
       context = '已有跟注者，多人争夺时弱顶对更容易被压制。';
@@ -1243,7 +1258,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       reason = h + ' 对两张高牌有竞争力，却明显落后于更大的对子';
     } else if (allIn && h === 'AA') {
       reason = 'AA 是最强起手牌，领先对手的全下范围';
-    } else if (actions.some(a => a.to === legal.max) && tier(h) < 7) {
+    } else if (exact && actions.some(a => a.to === ctx.stack) && tier(h) < 7) {
       reason = h + ' 在这张表中靠迫使对手弃牌获利，被跟注时常落后';
     }
     return {title, reason: context + reason + '，' + cue + '。'};
@@ -1255,7 +1270,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       throw new RangeError('需要一个可行动的翻前位置');
     }
     const h = key(cards ?? actor.cards);
-    const legal = Poker.legal(pos === s.actor ? s : {...s, actor: pos});
+    const view = pos === s.actor ? s : {...s, actor: pos};
+    const legal = Poker.legal(view);
+    const stack = legal.max;
+    legal.max = Poker.effective(view);
     const line = s.history.filter(a => a.street === 0);
     const raises = line.filter(a => a.type === 'raise' || a.type === 'bet');
     const calls = line.filter(a => a.type === 'call').length;
@@ -1264,15 +1282,17 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     let exact = !calls && even;
     let path = '';
     for (const a of raises) {
-      const jam = a.to === 100;
+      const jam = a.to === s.players.find(p => p.pos === a.pos).initial;
       if (!jam && a.to !== charts[path + a.pos]?.[0]) exact = false;
       path += a.pos + (jam ? '*/' : '/');
     }
     const row = charts[path + pos], mix = lookup(row, h);
     const allIn = !!last && s.players.find(p => p.pos === last.pos)?.stack === 0;
-    const closed = !s.players.some(p => p.pos !== pos && !p.folded && p.stack && p.bet < last?.to);
-    const ctx = {pos, h, raises, calls, last, legal, row, mix, even, allIn, closed,
-      price: legal.call / (s.pot + legal.call)};
+    const closed = !s.players.some(p => p.pos !== pos && !p.folded && p.stack > 0);
+    const cap = Math.round((actor.paid + legal.call) * 100) / 100;
+    const contested = s.players.reduce((pot,p) => pot + Math.min(p.paid, cap), legal.call);
+    const ctx = {pos, h, raises, calls, last, legal, stack, row, mix, allIn, closed,
+      price: legal.call / contested};
     exact = exact && !!mix;
     const [weights, target] = exact ? [mix, row[0]] : estimate(ctx);
     const actions = legalMix(weights, target, legal);
@@ -1778,11 +1798,31 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     };
   }
 
-  function estimate(s, cards, others) {
+  // Only money already in the pot and the contemplated call is counted. An
+  // opponent still to act can contest every layer their remaining stack covers.
+  function pots(s, me, call, others) {
+    const chips = x => Math.round(100*x);
+    const cap = chips(me.paid) + chips(call);
+    const limits = others.map(p => Math.min(cap, chips(p.paid) + chips(p.stack)));
+    const levels = [...new Set([...limits, cap])].sort((a,b) => a-b);
+    let lower = 0;
+    const layers = levels.map(level => {
+      const amount = s.players.reduce((sum,p) => {
+        const paid = p.pos === me.pos ? cap : chips(p.paid);
+        return sum + Math.max(0, Math.min(level, paid) - lower);
+      }, 0);
+      lower = level;
+      return {level, amount};
+    });
+    const total = layers.reduce((sum,p) => sum+p.amount, 0);
+    return {layers, limits, total, odds:chips(call)/total};
+  }
+
+  function estimate(s, cards, others, pot) {
     const rng = randomFor(s, cards), used = new Uint8Array(52);
     for (const c of cards.concat(s.board)) used[index.get(c)] = 1;
     let fallback = false;
-    const groups = others.map(p => {
+    const groups = others.map((p,i) => {
       const combos = [];
       let total = 0;
       for (const h of globalThis.Trainer?.range?.(s, p.pos, s.street + 1) || []) {
@@ -1792,22 +1832,29 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
         combos.push({a, b, w: h.w, end: total += h.w});
       }
       if (!combos.length) fallback = true;
-      return {combos, total};
+      return {combos, total, limit:pot.limits[i]};
     }).sort((a, b) => a.combos.length - b.combos.length);
+    const layers = pot.layers.map(({level, amount}) => ({
+      fraction:amount / pot.total,
+      seats:groups.flatMap((g,i) => g.limit >= level ? [i] : [])
+    }));
     const hands = groups.map(() => [null, null, ...s.board]);
     const hero = [...cards, ...s.board];
+    const scores = new Int32Array(hands.length);
     let weight = 0, share = 0, outright = 0;
     function tally(w) {
       weight += w;
       const me = Poker.score(hero);
-      let tied = 1;
-      for (const hand of hands) {
-        const v = Poker.score(hand);
-        if (v > me) return;
-        if (v === me) tied++;
+      for (let i = 0; i < hands.length; i++) scores[i] = Poker.score(hands[i]);
+      for (const {seats, fraction} of layers) {
+        let tied = 1;
+        for (const i of seats) {
+          if (scores[i] > me) { tied = 0; break; }
+          if (scores[i] === me) tied++;
+        }
+        if (tied) share += w * fraction / tied;
+        if (tied === 1) outright += w * fraction;
       }
-      share += w / tied;
-      if (tied === 1) outright += w;
     }
 
     // Exact river integration when the number of joint hands is small.
@@ -1897,17 +1944,16 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     });
   }
   function advise(state) {
-    if (state.done || state.street < 1) throw new Error('仅用于翻牌后的行动决策');
+    if (state.done) throw new Error('本手已结束');
     const s = publicView(state), me = state.players.find(p => p.pos === s.actor);
     const others = s.players.filter(p => !p.folded && p.pos !== s.actor);
     const n = others.length, river = s.street === 3;
-    const {equity, win, fallback} = estimate(s, me.cards, others);
     const l = Poker.legal(s), high = Math.max(...others.map(p => p.bet));
     const facing = l.call > 0, behind = others.some(p => p.stack > 0 && p.bet < high);
-    const cap = me.paid + l.call;
-    const contested = s.players.reduce((v, p) => v + Math.min(p.paid, cap), l.call);
-    const odds = l.call / contested;
     const finalCall = !behind && (river || me.stack <= l.call || others.every(p => !p.stack));
+    if (!s.street && (!facing || !finalCall)) throw new Error('仅支持翻前全下后封闭行动的跟注决策');
+    const pot = pots(s, me, l.call, others), odds = pot.odds;
+    const {equity, win, fallback} = estimate(s, me.cards, others, pot);
     const locked = river && unbeatable(me.cards, s.board);
     const draw = !river && nutFlushDraw(me.cards, s.board);
     const freeDraw = draw && !facing && n <= 2 && others.every(p => p.stack > 0);
@@ -1934,7 +1980,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     if (l.canRaise) {
       const fraction = facing ? 0.66 : river ? 0.75 : s.street === 2 ? 0.60 : 0.50;
       const target = high + fraction * (s.pot + l.call);
-      const to = clamp(Math.round(target * 10) / 10, l.min, l.max);
+      const to = clamp(Math.round(target * 10) / 10, l.min, Poker.effective(s));
       actions.push({type: l.type, to, freq: aggression});
     }
     let title, tip;
@@ -1960,8 +2006,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     }
     const scope = fallback ? '范围冲突，补用随机牌。' : '面对 ' + n + ' 家，按对手范围';
     const reason = scope + '估计摊牌权益为 ' + pct(equity) + '。' +
-      (facing ? '按当前底池，跟注需 ' + pct(odds) + '。' : '') + tip;
-    return {actions, reason, title, source: n > 1 ? '多人池估算' : '多次加注估算', equity};
+      (pot.layers.length > 1 ? '已按主池和边池金额加权。' : '') +
+      (facing ? '按可争夺的底池，跟注需 ' + pct(odds) + '。' : '') + tip;
+    const source = !s.street ? '翻前全下估算' : n > 1 ? '多人池估算' : '多次加注估算';
+    return {actions, reason, title, source, equity};
   }
   globalThis.Multi = Object.freeze({advise});
 })();
@@ -1985,19 +2033,24 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
 
   // Reconstruct the range before the flop for one seat using only the public line.
-  function preRange(history, pos) {
-    const line = history.filter(h => !h.street && h.type !== 'blind');
-    const key = pos + JSON.stringify(line);
+  function preRange(s, pos) {
+    const line = s.history.filter(h => !h.street && h.type !== 'blind');
+    // A short all-in may legitimately be smaller than a full raise. Replay it
+    // with the original public stacks, including for players who later folded.
+    const stacks = Object.fromEntries((s.players || []).map(p =>
+      [p.pos, p.initial ?? round(p.stack + p.paid)]));
+    const key = pos + JSON.stringify([stacks,line]);
     if (cache.has(key)) return cache.get(key);
-    const prior = Poker.create({rng:() => 0.5});
+    const prior = Poker.create({stacks, rng:() => 0.5});
     const weights = new Map(combos.map(c => [c.key, 1]));
     for (const h of line) {
       if (h.pos === pos) {
+        const stack = active(prior).initial;
         for (const [k,w] of weights) {
           if (!w) continue;
           const acts = Preflop.advise(prior, pos, k).actions;
           const probability = acts.reduce((p,a) =>
-            a.type === h.type && (h.type !== 'raise' || (a.to === 100) === (h.to === 100)) ?
+            a.type === h.type && (h.type !== 'raise' || (a.to === stack) === (h.to === stack)) ?
               p + a.freq/100 : p, 0);
           weights.set(k, w * probability);
         }
@@ -2043,7 +2096,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   // An earlier postflop action is evidence, not a known hand. Soft likelihoods
   // deliberately leave some bluffs and traps in the range.
   function range(s, pos, until = s.street) {
-    const prior = preRange(s.history,pos);
+    const prior = preRange(s,pos);
     const observed = s.history.filter(h => h.street > 0 && h.street < until && h.pos === pos);
     const result = [];
     for (const {cards,key} of combos) {
@@ -2122,7 +2175,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const {name,draw} = handInfo(active(s).cards,s.board);
     const intro = draw ? '你有' + draw + '。' : '你有' + name + '。';
     const closing = s.street===3 || !l.canRaise;
-    const odds = l.call ? pct(l.call/(s.pot+l.call)) : '';
+    const cap = round(active(s).paid + l.call);
+    const contested = s.players.reduce((pot,p)=>pot + Math.min(p.paid,cap), l.call);
+    const odds = l.call ? pct(l.call/contested) : '';
     const eq = pct(row.equity);
     if (rare) return '这条路线在模型中很少出现，建议仅供参考。' +
       (l.call ? '按当前底池，跟注的直接胜率门槛为 ' + odds + '。' : intro);
@@ -2153,9 +2208,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const max = Math.min(...live.map(p=>round(p.stack+p.bet)));
     const suited = new Set(s.board.map(c=>c[1])).size < 3;
     const fraction = s.street===1 && !suited ? 1/3 : s.street===3 ? 0.75 : 2/3;
-    const bet = street.find(h=>h.type==='bet')?.to ?? Math.min(max,Math.max(1,round(pot*fraction)));
-    const raise = street.find(h=>h.type==='raise')?.to ??
-      (max + 0.0001 < bet*2 ? 0 : Math.min(max,round(Math.max(bet*2,bet+0.65*(pot+2*bet)))));
+    // Only matched chips enter showdown EV, even if the actual wager is larger.
+    const bet = Math.min(max,street.find(h=>h.type==='bet')?.to ?? Math.max(1,round(pot*fraction)));
+    const raise = Math.min(max,street.find(h=>h.type==='raise')?.to ??
+      (max + 0.0001 < bet*2 ? 0 : round(Math.max(bet*2,bet+0.65*(pot+2*bet)))));
     if (raise && raise+0.0001 < bet*2) return null;
     const seed = [...s.board.join('')].reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,7);
     const count = s.actor===s.hero ? 104 : 62;
@@ -2169,9 +2225,11 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     if (!row) return null;
     const rare = row.ownReach<0.005 || row.opponentReach<0.005;
     const best = row.ev.indexOf(Math.max(...row.ev));
+    const legal = Poker.legal(s);
     const actions = node.types.map((type,i) => {
       const a = {type, freq:rare ? (i===best?100:0) : Math.round(row.freq[i]*100),ev:round(row.ev[i])};
-      if (type==='bet') a.to=bet;
+      // A covering player still has to make a legal minimum opening bet.
+      if (type==='bet') a.to=Math.max(legal.min,bet);
       if (type==='raise') a.to=raise;
       return a;
     });
@@ -2188,8 +2246,19 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       ({pos:p.pos,folded:p.folded,bet:p.bet,stack:p.stack,initial:p.initial,paid:p.paid,
         last:p.last,cards:p.pos===actor?p.cards:[]}))};
     if (index!=null) return {...River.advise(index,s), source:'河牌 CFR+'};
-    if (!street) return Preflop.advise(s);
     const live = s.players.filter(p=>!p.folded);
+    if (!street) {
+      // With no future betting or callers, use actual showdown odds for
+      // off-depth all-ins. Keep standard 100 BB chart frequencies unchanged.
+      if (live.some(p => p.initial !== 100)) {
+        const call = Poker.legal(s).call;
+        const playing = live.filter(p => p.pos !== actor && p.stack > 0);
+        const highest = Math.max(...live.map(p => p.bet));
+        if (call && (!playing.length || (call === active(s).stack &&
+            playing.length === 1 && playing[0].bet === highest))) return Multi.advise(s);
+      }
+      return Preflop.advise(s);
+    }
     if (live.length===2) {
       const advice = headsUp(s, live);
       if (advice) return advice;
@@ -2319,7 +2388,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
 </script>
   <script>
-// The poker engine always plays in BB. Only settlement converts BB to virtual points.
+// The engine and promotion records use BB. The simulated wallet and table use yuan.
 (() => {
   'use strict';
   const rooms = Object.freeze([
@@ -2328,40 +2397,86 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     {name: '大额桌', sb: 5, bb: 10, goal: null}
   ].map(Object.freeze));
   const rotation = ['UTG', 'BB', 'SB', 'BTN', 'CO', 'HJ'];
-  const stack = 100;
+  const buyIn = 100;
   const units = n => Math.round(n * 100);
 
   function fresh() {
     return {
-      balance: 3000, unlocked: 0, lastId: 0, grants: 0,
+      balance: 3000, table: null, unlocked: 0, lastId: 0, grants: 0,
       stats: rooms.map(() => ({hands: 0, wins: 0, net: 0, decisions: 0}))
     };
   }
 
+  function migrate(bank, cashHand) {
+    // Only legacy saves omit table. Explicit null means the player already left.
+    if ('table' in bank) return bank;
+    bank.table = null;
+    if (cashHand?.mode !== 'cash' || !cashHand.state) return bank;
+    const {state, tier, id, receipt} = cashHand;
+    if (!Number.isInteger(tier) || !rooms[tier] || tier > bank.unlocked) return bank;
+    const player = state.players?.find(p => p.pos === state.hero);
+    const initial = player?.initial ?? buyIn;
+    const settled = state.done && (receipt || id <= bank.lastId);
+    const final = player?.stack ?? initial + (state.result?.net?.[state.hero] ?? 0);
+    const cents = units(settled ? final : initial) * rooms[tier].bb;
+    if (cents >= 0 && cents <= units(bank.balance)) bank.table = {tier, stack: cents / 100};
+    return bank;
+  }
+
+  // Balance includes money at the table. Buying in or leaving only moves that boundary.
+  function reserve(bank) {
+    return (units(bank.balance) - units(bank.table?.stack ?? 0)) / 100;
+  }
+
+  function entryCents(bank, tier) {
+    if (!Number.isInteger(tier) || !rooms[tier] || tier > bank.unlocked) return 0;
+    const {bb} = rooms[tier];
+    const current = bank.table?.tier === tier ? units(bank.table.stack) : 0;
+    const amount = current >= units(bb) ? current : units(buyIn * bb);
+    return units(bank.balance) >= amount ? amount : 0;
+  }
+
   function canEnter(bank, tier) {
-    return Number.isInteger(tier) && tier >= 0 && tier < rooms.length &&
-      tier <= bank.unlocked && bank.balance >= stack * rooms[tier].bb;
+    return entryCents(bank, tier) > 0;
   }
 
   function create(bank, tier) {
-    if (!canEnter(bank, tier)) throw new RangeError('牌桌未解锁或余额不足 100 BB');
+    const cents = entryCents(bank, tier);
+    if (!cents) throw new RangeError('牌桌未解锁或余额不足以带入');
     const hands = bank.stats.reduce((sum, row) => sum + row.hands, 0);
-    // The full stack stays in the bankroll. Only net changes count at the end.
-    return Poker.create({hero: rotation[hands % rotation.length], stack});
+    const hero = rotation[hands % rotation.length];
+    const state = Poker.create({hero, stack: buyIn, stacks: {[hero]: cents / (100 * rooms[tier].bb)}});
+    bank.table = {tier, stack: cents / 100};
+    return state;
+  }
+
+  function topUp(bank) {
+    if (!bank.table) return false;
+    const target = buyIn * rooms[bank.table.tier].bb;
+    if (bank.table.stack >= target || bank.balance < target) return false;
+    bank.table.stack = target;
+    return true;
+  }
+
+  function leave(bank) {
+    bank.table = null;
   }
 
   function settle(bank, hand) {
     if (hand?.mode !== 'cash' || !hand.state?.done || !Number.isSafeInteger(hand.id) ||
-        hand.id <= bank.lastId || !canEnter(bank, hand.tier)) return null;
+        hand.id <= bank.lastId) return null;
     const {tier, state, decisions, id} = hand;
     const net = state.result?.net?.[state.hero];
-    if (!Number.isFinite(net) || !Array.isArray(decisions)) return null;
+    const initial = entryCents(bank, tier);
+    if (!initial || !Number.isFinite(net) || !Array.isArray(decisions)) return null;
     const {bb, goal} = rooms[tier];
     const row = bank.stats[tier];
     // Keep all additions in hundredths to match Poker's minimum chip size.
     const delta = units(net);
-    const points = delta * bb;
-    bank.balance = (units(bank.balance) + points) / 100;
+    const cents = delta * bb;
+    if (initial + cents < 0) return null;
+    bank.balance = (units(bank.balance) + cents) / 100;
+    bank.table = {tier, stack: (initial + cents) / 100};
     bank.lastId = id;
     row.hands++;
     if (delta > 0) row.wins++;
@@ -2373,29 +2488,34 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       promoted = tier + 1;
       bank.unlocked = promoted;
     }
-    return {points: points / 100, balance: bank.balance, promoted};
+    return {cash: cents / 100, balance: bank.balance, promoted};
   }
 
   function refill(bank) {
-    if (bank.balance >= stack * rooms[0].bb) return false;
+    if (bank.table || bank.balance >= buyIn * rooms[0].bb) return false;
     bank.balance = (units(bank.balance) + 100000) / 100;
     bank.grants++;
     return true;
   }
 
-  globalThis.Stakes = Object.freeze({rooms, fresh, canEnter, create, settle, refill});
+  globalThis.Stakes = Object.freeze({rooms, fresh, migrate, reserve, canEnter, create, settle, topUp, leave, refill});
 })();
 
 </script>
   <script>
-// The lobby reports practice points; strategy and cumulative results remain in BB.
+// One denomination for the table, the coach and historical hands.
 (() => {
   'use strict';
   const {rooms,canEnter}=Stakes;
   const n=v=>v.toLocaleString('zh-CN',{maximumFractionDigits:2});
-  const signed=v=>(v>0?'+':'')+n(v);
-  const tableNotes=['偏爱平跟','减少平跟','遵循基准策略'];
-  const blinds=r=>r.sb+' / '+r.bb;
+  const fmt=v=>{
+    const cents=Math.round(Math.abs(v)*100);
+    const fraction=cents%100;
+    return (v<0&&cents?'-':'')+'¥'+n(Math.floor(cents/100))+(fraction?'.'+String(fraction).padStart(2,'0'):'');
+  };
+  const signed=v=>(Math.round(v*100)>0?'+':'')+fmt(v);
+  const tableNotes=['偏爱平跟','减少平跟','基准策略'];
+  const blinds=r=>fmt(r.sb)+' / '+fmt(r.bb);
   const chip=i=>{
     const color=['#11845e','#30659c','#343b40'][i];
     return '<svg class="room-chip" aria-hidden="true" viewBox="0 0 56 56">'+
@@ -2405,55 +2525,63 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       '<circle cx="28" cy="27" r="14.5" fill="none" stroke="#fffcf2" opacity=".48" stroke-width=".8"/>'+
       '<path fill="#fffcf2" d="M28 16c-2 3-10 8-10 12a5 5 0 0 0 8.6 3.8c0 2-1 4-3 5h8.8c-2-1-3-3-3-5A5 5 0 0 0 38 28c0-4-8-9-10-12"/></svg>';
   };
-  function standings(bank,tier,icon) {
-    const stat=bank.stats[tier],canMove=tier<bank.unlocked;
-    return '<span>本桌 <b>'+stat.hands+' 手</b></span><span>赢 <b>'+stat.wins+' 手</b></span><span>净利 <b class="'+(stat.net>0?'gain':stat.net<0?'loss':'')+'">'+signed(stat.net)+' BB</b></span>'+
-      '<button data-do="lobby">'+(canMove?'切换牌桌':tier===rooms.length-1?'本桌战绩':'升桌条件')+icon('ChevronRight')+'</button>';
+  function standings(bank,tier,icon,done) {
+    const stat=bank.stats[tier],net=stat.net*rooms[tier].bb;
+    return '<span>本桌 <b>'+n(stat.hands)+' 手</b></span><span>赢 <b>'+n(stat.wins)+' 手</b></span>'+
+      '<span>净利 <b class="'+(net>0?'gain':net<0?'loss':'')+'">'+signed(net)+'</b></span>'+
+      '<button data-do="lobby">'+(!bank.table?'选桌':done?'管理筹码':tier<bank.unlocked?'切换牌桌':tier===rooms.length-1?'本桌战绩':'升桌条件')+icon('ChevronRight')+'</button>';
   }
   function target(bank,tier) {
-    const {name,goal}=rooms[tier],st=bank.stats[tier];
-    const goals=[['已打',st.hands,goal.hands,'手'],['赢牌',st.wins,goal.wins,'手'],['净利',st.net,goal.net,'BB']];
-    return '<div class="requirements"><b>需在'+name+'达标</b>'+goals.map(([what,have,need,unit])=>
-      '<span class="'+(have>=need?'met':'')+'">'+what+' '+n(have)+' / '+need+' '+unit+'</span>').join('')+'</div>';
+    const {name,goal,bb}=rooms[tier],st=bank.stats[tier];
+    const goals=[['已打',st.hands,goal.hands,n],['赢牌',st.wins,goal.wins,n],['净利',st.net*bb,goal.net*bb,fmt]];
+    return '<div class="requirements"><b>'+name+'要求</b>'+goals.map(([what,have,need,format])=>
+      '<span class="'+(have>=need?'met':'')+'">'+what+' '+format(have)+' / '+format(need)+'</span>').join('')+'</div>';
   }
   function show(bank,current,inCash,modal,icon,hasPractice) {
     const total=bank.stats.reduce((v,a)=>v+a.hands,0);
     const earnings=bank.stats.reduce((v,a,i)=>v+a.net*rooms[i].bb,0);
-    const pending=current&&!current.state.done;
-    const top='<div class="ledger"><div><small>模拟余额</small><strong>'+n(bank.balance)+' 分</strong></div>'+
-      '<div><small>实战手数</small><b>'+n(total)+'</b></div><div><small>累计净利</small><b>'+signed(earnings)+' 分</b></div></div>';
+    const pending=current&&!current.state.done, table=bank.table;
+    const top='<div class="ledger"><div><small>模拟总资金</small><strong>'+fmt(bank.balance)+'</strong></div>'+
+      '<div><small>桌外余额</small><b>'+fmt(Stakes.reserve(bank))+'</b></div>'+
+      '<div><small>'+(pending?'本手起始':'桌上筹码')+'</small><b>'+fmt(table?.stack??0)+'</b></div></div>'+
+      '<div class="ledger-total"><span>累计 '+n(total)+' 手</span><span>累计净利 <b>'+signed(earnings)+'</b></span></div>';
     const rows=rooms.map((r,i)=>{
-      const stat=bank.stats[i],isHere=i===current?.tier;
-      const locked=i>bank.unlocked, low=!locked&&!canEnter(bank,i);
-      const caption=locked?'条件未满':low?'余额不足':isHere&&pending?'继续本手':pending?'请先结算':isHere?'下一手':'入座';
+      const stat=bank.stats[i],isHere=i===table?.tier, buy=r.bb*100;
+      const locked=i>bank.unlocked,low=!locked&&!canEnter(bank,i);
+      const caption=locked?'条件未满':isHere&&pending?'继续本手':pending?'请先结算':low?'余额不足':
+        isHere?(table.stack<r.bb?'重新买入':'下一手'):'买入入座';
       const disabled=locked||low||(pending&&!isHere);
+      const options=isHere&&!pending?'<div class="table-options">'+
+        '<span>当前筹码 <b>'+fmt(table.stack)+'</b></span>'+
+        (table.stack<buy?'<button class="bordered" data-do="topup" '+(bank.balance<buy?'disabled':'')+'>补至 '+fmt(buy)+'</button>':'')+
+        '<button class="subtle" data-do="leave">离桌</button></div>':'';
       return '<section class="room"><div class="room-head">'+chip(i)+
-        '<div class="room-copy"><h3>'+r.name+'<span>'+blinds(r)+' 分</span></h3>'+
-        '<p>带入 '+n(r.bb*100)+' 分 · '+tableNotes[i]+'</p></div>'+
+        '<div class="room-copy"><h3>'+r.name+'<span>'+blinds(r)+'</span></h3>'+
+        '<p>买入 '+fmt(buy)+' · '+tableNotes[i]+'</p></div>'+
         '<button class="'+(disabled?'room-closed':'primary large')+'" data-do="seat" data-id="'+i+'" '+(disabled?'disabled':'')+'>'+caption+'</button></div>'+
         (locked?target(bank,i-1):
-        '<div class="room-stats"><span>已打 '+stat.hands+' 手</span><span>赢 '+stat.wins+' 手</span><span>净利 '+signed(stat.net)+' BB</span></div>')+
-        '</section>';
+        '<div class="room-stats"><span>已打 '+n(stat.hands)+' 手</span><span>赢 '+n(stat.wins)+' 手</span><span>净利 '+signed(stat.net*r.bb)+'</span></div>')+
+        options+'</section>';
     }).join('');
-    const refill=bank.balance<100?'<div class="replenish">练习分不足，可免费补充。<button data-do="refill" class="bordered">补充 1,000 分</button></div>':'';
+    const refill=!table&&bank.balance<100?'<div class="replenish">余额不足以买入。<button data-do="refill" class="bordered">补充模拟金 ¥1,000</button></div>':'';
     const back=hasPractice&&inCash?'<button class="subtle" data-do="resume-free">回到自由练习</button>':'';
     modal('牌桌大厅',top+rows+refill+
-      '<p class="bank-rule">六人桌，每手随机洗牌、轮换位置，带入 100 BB。净收益大于零算赢一手，同时满足上一桌三项要求即可升桌，已开放的桌子会保留。练习分无现金价值。</p>'+
-      '<div class="lobby-foot"><button class="subtle" data-do="rules">'+icon('Info')+'计分规则</button>'+back+
+      '<p class="bank-rule">模拟现金桌 · '+(pending?'本手结束后可补齐、换桌或离桌。':'下一手沿用桌上筹码，换桌时自动收回并重新买入。')+'所有金额仅供训练，无法充值或提现。</p>'+
+      '<div class="lobby-foot"><button class="subtle" data-do="rules">'+icon('Info')+'现金桌规则</button>'+back+
       '<button class="bordered" data-do="mode">自由练习'+icon('ChevronRight')+'</button></div>',true);
     document.querySelector('dialog').classList.add('lobby');
   }
   function rules(modal,icon) {
-    modal('实战计分规则','<h3>随机练习</h3><p>三种牌桌共用同一副标准 52 张牌的洗牌规则，每手独立发牌。实战按座位顺序轮换，不能换掉不喜欢的手牌。切去自由练习会暂停本手，回来时继续。</p>'+
-      '<h3>模拟余额</h3><p>初始有 3,000 练习分。每手以 100 BB 开局，结束时只按净输赢增减分数。例如中额桌 1 BB 等于 4 分，净赚 8 BB 就增加 32 分。余额含桌上筹码，结算前显示上一手余额。</p>'+
-      '<p>带入不足时可去低额桌。低于 100 分可免费补充 1,000 分，补分不算盈利。练习分只用于模拟，不能充值或兑换。</p>'+
-      '<h3>换桌条件</h3><p>小额桌打满 50 手，至少赢 8 手且累计净赚 20 BB，可上中额桌。中额桌打满 150 手，至少赢 24 手且累计净赚 50 BB，可上大额桌。各桌独立累计，亏损也计入净利。赢一手按净收益为正计算，平手不算赢。</p>'+
-      '<p>达到条件后可自行选择何时升桌。短期盈亏受运气影响，建议结合决策复盘判断进步。手数和收益门槛是训练设定。</p>'+
-      '<h3>策略与记录</h3><p>低额桌模拟部分玩家偏爱平跟的习惯，随盲注升高逐步接近基准模型。指引始终按同一基准计算。界面可在 BB 和分之间切换，策略和复盘统一用 BB。</p>'+
-      '<p>自由练习和专项不限次数，不影响余额或升桌。实战统计长期累计，本机仅保留最近 80 手的逐手回放。</p>'+
+    modal('现金桌规则','<h3>买入与结算</h3><p>初始模拟资金 ¥3,000。首次入座小额桌，拿出 ¥100 作为桌上筹码，桌外还剩 ¥2,900。若赢了 ¥12，下一手就带着 ¥112 继续，总资金为 ¥3,012。总资金在每手结束时更新。</p>'+
+      '<p>每手结束后可在大厅用桌外余额补至标准买入，或离桌收回全部筹码。筹码低于一个大盲时需重新买入。离桌后总资金不足 ¥100 时，可补充 ¥1,000 模拟金。补充金额不计入盈利，所有金额仅用于练习。</p>'+
+      '<h3>随机六人桌</h3><p>每手重新洗牌，轮换位置，电脑对手每手按标准金额入座。实战不能换牌，切去自由练习时暂停，回来后继续。每桌独立累计手数和盈亏，净收益大于零算赢一手。</p>'+
+      '<h3>换桌条件</h3><p>小额桌打满 50 手，至少赢 8 手且累计净赚 ¥20，可上中额桌。中额桌打满 150 手，至少赢 24 手且累计净赚 ¥200，可上大额桌。</p>'+
+      '<p>三项要求同时达到后，新桌持续开放。手数和收益门槛是训练设定。短期盈亏受运气影响，建议结合复盘判断进步。</p>'+
+      '<h3>策略与记录</h3><p>小额桌的部分对手更常平跟，随盲注升高逐步接近基准模型。指引使用同一基准，筹码深度变化时会标明估算。</p>'+
+      '<p>自由练习和专项不限次数，不影响资金或升桌。实战统计长期累计，本机保留最近 80 手的详细记录。</p>'+
       '<div class="foot"><button class="primary large" data-do="lobby">'+icon('ArrowLeft')+'牌桌大厅</button></div>');
   }
-  globalThis.Lobby=Object.freeze({n,signed,blinds,standings,show,rules});
+  globalThis.Lobby=Object.freeze({fmt,signed,blinds,standings,show,rules});
 })();
 
 </script>
@@ -2550,21 +2678,24 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   const seats=Trainer.seats, dialog=$('#dialog');
   TableClock.mount();
   const round=v=>Math.round(v*100)/100;
-  const money=n=>(n>0?'+':'')+round(n)+' BB';
   const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('rl.2.'+key))??def}catch{return def}};
   const write=(key,x)=>{try{localStorage.setItem('rl.2.'+key,JSON.stringify(x))}catch{}};
-  let prefs={show:true,sound:false,avatar:0,speed:430,pos:'rotate',points:false,...read('prefs',{})};
+  let prefs={show:true,sound:false,avatar:0,speed:430,pos:'rotate',...read('prefs',{})};
+  delete prefs.points;
   let records=read('records',[]), seq=read('seq',0);
   let hand, s, hints, size, logStreet, botTimer, toastTimer, audioCtx, previousBoard=0;
   const tableSave=read('tables',null);
   const bank=tableSave?.bank??Stakes.fresh();
   let cashHand=tableSave?.current, practiceHand=read('practice',null);
+  Stakes.migrate(bank,cashHand);
   const cash=()=>hand?.mode==='cash';
-  const room=()=>Stakes.rooms[hand.tier];
-  const displayPoints=()=>cash()&&prefs.points;
-  const factor=()=>displayPoints()?room().bb:1;
-  const unit=()=>displayPoints()?'分':'BB';
-  const amount=v=>round(v*factor())+' '+unit();
+  // Practice uses the small table's prices. Records keep their original blinds.
+  const room=(r=hand)=>Stakes.rooms[r.mode==='cash'?r.tier:0];
+  const factor=(r=hand)=>room(r).bb;
+  const amount=(v,r=hand)=>Lobby.fmt(v*factor(r));
+  const money=(v,r=hand)=>Lobby.signed(v*factor(r));
+  const reason=(advice,r=hand)=>advice.reason.replace(/([+-]?\d+(?:\.\d+)?)\s*BB\b/g,(_,v)=>amount(Number(v),r));
+  const receiptNet=r=>r.receipt?Lobby.signed(r.receipt.cash??r.receipt.points):money(r.state.result.net[r.state.hero],r);
   const modeTitle=r=>r.mode==='cash'?Stakes.rooms[r.tier].name:modeNames[r.mode];
   function save() {
     if (cash()) {
@@ -2641,13 +2772,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       const won=s.result?.winners.includes(p.pos);
       const title=p.pos+(isMe?' · 你':'');
       const cls=(isMe?' hero':'')+(p.folded?' folded':'')+(s.actor===p.pos?' turn':'')+(won?' won':'');
-      const detail=p.folded?'已弃牌':p.stack ? amount(p.stack):'全下';
+      const balance=isMe&&cash()&&s.done?Lobby.fmt(bank.table?.stack??0):amount(p.stack);
+      const detail=isMe&&cash()&&s.done&&!bank.table?'已离桌':p.folded&&!s.done?'已弃牌':p.stack||s.done?balance:'全下';
       const inward=i>3?' left-in':'';
       const shown=isMe||s.result?.showdown&&!p.folded;
       const back='<div class="back">'+suit('s')+'</div>';
       const cards=shown?'<div class="hole'+(isMe?'':' reveal'+inward)+'" '+loc+'>'+p.cards.map(c=>card(c)).join('')+'</div>':
         p.folded?'':'<div class="backs'+inward+'" '+loc+'>'+back+back+'</div>';
-      return '<div class="player p'+i+'">'+cards+'<div class="seat s'+i+cls+'" '+loc+' title="'+title+' · '+p.stack+' BB">'+face(p.pos)+
+      return '<div class="player p'+i+'">'+cards+'<div class="seat s'+i+cls+'" '+loc+' title="'+title+' · '+balance+'">'+face(p.pos)+
         '<div class="seat-copy"><b>'+title+'</b><span class="stack">'+detail+'</span></div></div>'+
         (p.pos==='BTN'?'<div class="dealer" '+loc+' title="庄家位置">D</div>':'')+
         (!s.done&&p.bet&&!p.folded?'<div class="stake stake'+i+'" '+loc+'>'+chips(false)+amount(p.bet)+'</div>':'')+'</div>';
@@ -2662,13 +2794,13 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     $('#sound').setAttribute('aria-label',$('#sound').title);
     $('.profile').innerHTML=avatar(prefs.avatar);
   }
-  const label=(a,call)=>names[a.type]+(a.to!=null&&['raise','bet'].includes(a.type)?' '+a.to+' BB':a.type==='call'&&call?' '+call+' BB':'');
+  const label=(a,call,r=hand)=>names[a.type]+(a.to!=null&&['raise','bet'].includes(a.type)?' '+amount(a.to,r):a.type==='call'&&call?' '+amount(call,r):'');
   const sortedActions=a=>a.actions.slice().sort((l,r)=>r.freq-l.freq);
-  function strategy(advice,more=false,allowFill=false) {
+  function strategy(advice,more=false,allowFill=false,r=hand) {
     return '<div class="strategy">'+sortedActions(advice).map(a=>
       '<div><div class="bar-row">'+(allowFill&&a.to&&a.freq?
-        '<button class="fill" title="将金额填入下注框" data-do="fill" data-id="'+a.to+'">'+label(a)+icon('ArrowDownToLine')+'</button>':
-        '<span>'+label(a)+(more&&a.ev!=null?' <small>EV '+money(a.ev)+'</small>':'')+'</span>')+
+        '<button class="fill" title="将金额填入下注框" data-do="fill" data-id="'+a.to+'">'+label(a,null,r)+icon('ArrowDownToLine')+'</button>':
+        '<span>'+label(a,null,r)+(more&&a.ev!=null?' <small>EV '+money(a.ev,r)+'</small>':'')+'</span>')+
       '<b>'+a.freq+'%</b></div><div class="track"><div class="freq-'+a.type+'" style="width:'+a.freq+'%"></div></div></div>'
     ).join('')+'</div>';
   }
@@ -2680,7 +2812,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     } else if (s.done) {
       const last=hand.decisions.at(-1);
       html=last?'<div class="tip-title">最后一次决策 · '+streetNames[last.street]+'</div><div class="recommend">'+evaluation(last)+'</div>'+
-        strategy(last.advice)+'<div class="tip-note">'+last.advice.reason+'</div>':
+        strategy(last.advice)+'<div class="tip-note">'+reason(last.advice)+'</div>':
         '<div class="quiet">'+icon('CircleCheck')+'<h3>本手无需决策</h3><p>可以开始下一手</p></div>';
     } else if (!hints) {
       html='<div class="quiet">'+icon('Clock3')+'<h3>等待对手行动</h3><p>轮到你时会更新策略</p></div>';
@@ -2692,23 +2824,23 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       html='<div class="tip-title">'+(roll?'按频率抽取 · 随机数 '+roll:'推荐行动')+'<button class="source" data-do="about">'+hints.source+icon('ChevronRight')+'</button></div>'+
         '<div class="result-line"><div class="recommend">'+label(pick,Poker.legal(s).call)+'</div>'+
         (mixed?'<button data-do="roll" class="roll" title="根据各行动频率抽取一次，每个决策只抽一次">'+icon('Dices')+(roll?'看主策略':'按频率抽取')+'</button>':'')+'</div>'+strategy(hints,false,hand.index==null)+
-        '<div class="tip-note"><b>'+icon('Brain')+'策略解析</b>'+hints.reason+'</div>';
+        '<div class="tip-note"><b>'+icon('Brain')+'策略解析</b>'+reason(hints)+'</div>';
     }
     $('#tips').innerHTML=html;
   }
 
   const actionsFor=(history,street)=>history.filter(h=>h.street===street);
-  function events(history,street,hero=s.hero,convert=false) {
+  function events(history,street,hero=s.hero,r=hand) {
     return actionsFor(history,street).map(h=>'<div class="event">'+face(h.pos,hero)+'<span class="pos">'+
       h.pos+(hero===h.pos?' · 你':'')+'</span><span>'+names[h.type]+
-      (h.amount?' '+(convert?amount(h.type==='raise'?h.to:h.amount):(h.type==='raise'?h.to:h.amount)+' BB'):'')+'</span></div>').join('');
+      (h.amount?' '+amount(h.type==='raise'?h.to:h.amount,r):'')+'</span></div>').join('');
   }
   function displayLog() {
     const tabs=streetNames.map((v,i)=>'<button data-do="street" data-id="'+i+'" class="'+(i===logStreet?'selected':'')+'" '+(i>s.street?'disabled':'')+'>'+v+'</button>').join('');
     const actor=s.actor;
     const current=s.done?'<div class="event now">本手结束<span>'+money(s.result.net[s.hero])+'</span></div>':
       '<div class="event now">'+face(actor)+'<span class="pos">'+actor+(myTurn()?' · 你':'')+'</span><span>'+(myTurn()?'轮到你行动':'思考中…')+'</span></div>';
-    $('#log').innerHTML='<div class="streets">'+tabs+'</div><div class="scroll-log">'+events(s.history,logStreet,s.hero,true)+
+    $('#log').innerHTML='<div class="streets">'+tabs+'</div><div class="scroll-log">'+events(s.history,logStreet)+
       (logStreet===s.street?current:'')+'</div>';
     const list=$('.scroll-log');
     list.scrollTop=list.scrollHeight;
@@ -2726,7 +2858,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       const only=hints.actions.find(a=>a.to!=null);
       return {...l,canRaise:!!only,min:only?.to,max:only?.to};
     }
-    return l;
+    return {...l,max:Poker.effective(s)};
   }
   const bounded=(n,l)=>round(Math.max(l.min,Math.min(n,l.max)));
   const initialRaise=l=>bounded(s.street===0?(me().bet+l.call===1?(Preflop.size(s.hero)||3):(me().bet+l.call)*3):
@@ -2738,11 +2870,12 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       const to=bounded(s.street===0?high*v:high+(s.pot+l.call)*v,l);
       return '<button data-do="amount" class="shortcut" data-id="'+to+'" title="'+names[l.type]+' '+amount(to)+'">'+(s.street===0?v+'×':['33%','50%','75%','满池'][i])+'</button>';
     }).join('');
-    return '<div class="sizing"><div class="shortcuts">'+shortcuts+'<button data-do="amount" class="shortcut" data-id="'+l.max+'">全下</button></div>'+
+    const maximum=l.max===Poker.legal(s).max?'全下':'最大';
+    return '<div class="sizing"><div class="shortcuts">'+shortcuts+'<button data-do="amount" class="shortcut" data-id="'+l.max+'" title="最大可下注到 '+amount(l.max)+'">'+maximum+'</button></div>'+
       '<input id="slider" type="range" aria-label="下注尺度" min="0" max="1000" step="1">'+
-      '<div class="stepper"><button data-do="less" aria-label="减少 0.5 BB">'+icon('Minus')+'</button>'+
-      '<input id="amount" type="text" aria-label="下注到多少 '+unit()+'" inputmode="decimal" maxlength="7"><span>'+unit()+'</span>'+
-      '<button data-do="more" aria-label="增加 0.5 BB">'+icon('Plus')+'</button></div></div>';
+      '<div class="stepper"><button data-do="less" aria-label="减少 '+amount(.5)+'">'+icon('Minus')+'</button>'+
+      '<span>¥</span><input id="amount" type="text" aria-label="下注总额（元）" inputmode="decimal" maxlength="7" title="每档 '+amount(.01)+'，范围 '+amount(l.min)+' 到 '+amount(l.max)+'">'+
+      '<button data-do="more" aria-label="增加 '+amount(.5)+'">'+icon('Plus')+'</button></div></div>';
   }
   function updateSize(n,editing=false) {
     const l=raiseBounds();
@@ -2751,6 +2884,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     if ($('#slider')) {
       const r=(size-l.min)/(l.max-l.min||1);
       $('#slider').value=Math.round(Math.sqrt(r)*1000);
+      $('#slider').setAttribute('aria-valuetext',amount(size));
       $('#slider').style.setProperty('--progress',Math.sqrt(r)*100+'%');
       if (!editing) $('#amount').value=round(size*factor());
       document.querySelectorAll('.shortcut').forEach(b=>b.classList.toggle('chosen',Number(b.dataset.id)===size));
@@ -2764,12 +2898,11 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function displayControls() {
     const root=$('#controls');
     if (s.done) {
-      const change=hand.receipt, next=change?.promoted;
-      const low=cash()&&!Stakes.canEnter(bank,hand.tier);
-      const showLobby=next!=null||low;
-      const changeLabel=change?' · '+Lobby.signed(change.points)+' 分':'';
-      const message=next!=null?'已开放'+Stakes.rooms[next].name:low?'带入不足，请换桌':'';
-      root.innerHTML='<div class="outcome"><div><h2>'+summary(s)+'</h2><p class="muted">本手净收益　<b>'+money(s.result.net[s.hero])+changeLabel+'</b></p></div>'+
+      const next=hand.receipt?.promoted, left=cash()&&!bank.table;
+      const rebuy=cash()&&!left&&bank.table.stack<room().bb;
+      const showLobby=next!=null||left||rebuy;
+      const message=left?'已离桌':rebuy?'请重新买入或离桌':next!=null?'已开放'+Stakes.rooms[next].name:'';
+      root.innerHTML='<div class="outcome"><div><h2>'+summary(s)+'</h2><p class="muted">本手盈亏　<b class="'+(s.result.net[s.hero]<0?'loss':'')+'">'+receiptNet(hand)+'</b></p></div>'+
         (message?'<span class="promotion">'+message+'</span>':'')+
         '<button class="bordered" data-do="review">'+icon('History')+'本手复盘</button>'+
         '<button data-do="'+(showLobby?'lobby':'next')+'" class="primary large">'+(showLobby?'牌桌大厅':'下一手')+' '+icon('ArrowRight')+'</button></div>';
@@ -2780,7 +2913,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       const btn=(key,cls,text)=>'<button data-do="move" data-id="'+key+'" class="act '+cls+'">'+text+'<kbd>'+key+'</kbd></button>';
       const fixed=hand.index!=null;
       root.innerHTML=(raise&&!fixed&&l.min<l.max?sizing(l):
-        '<div class="fixed">'+(fixed?'河牌专项 · '+River.spots[hand.index].name+' · 固定下注尺度':raise?'仅可全下加注':'当前仅可跟注或弃牌')+'</div>')+
+        '<div class="fixed">'+(fixed?'河牌专项 · '+River.spots[hand.index].name+' · 固定下注尺度':raise?(l.max===Poker.legal(s).max?'仅可全下加注':'仅可按最小额度加注'):'当前仅可跟注或弃牌')+'</div>')+
         '<div class="actions'+(!fold||!raise?' two':'')+'">'+(fold?btn('F','fold','弃牌'):'')+
         btn('C',l.canCheck?'check':'call',l.canCheck?'过牌':'跟注 '+amount(l.call))+
         (raise?btn('R','primary','<span id="raise-name"></span>'):'')+'</div>';
@@ -2796,15 +2929,13 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     $('#scenario').dataset.do=real?'lobby':'mode';
     $('#scenario').title=real?'查看牌桌与升桌条件':'切换练习场景';
     const count=real?bank.stats[hand.tier].hands+(s.done?0:1):hand.id;
-    $('.meta').innerHTML='<span>'+(real?Lobby.blinds(room())+' 分':'6 人桌')+'</span><b>·</b><span>100 BB</span><b>·</b><span id="counter">第 '+count+' 手</span>';
+    $('.meta').innerHTML='<span>'+Lobby.blinds(room())+'</span><b>·</b><span>'+(real?'模拟现金桌':'6 人桌')+'</span><b>·</b><span id="counter">第 '+count+' 手</span>';
     const wallet=$('.skip');
     wallet.dataset.do=real?'lobby':'next';
-    wallet.title=real?'模拟余额（含带入） · 查看牌桌大厅':'跳过当前手牌并重新发牌';
-    wallet.innerHTML=real?icon('Coins')+'<span>'+Lobby.n(bank.balance)+' 分</span>':icon('Shuffle')+'<span>换一手</span>';
+    wallet.title=real?'模拟总资金（含桌上筹码） · 查看牌桌大厅':'跳过当前手牌并重新发牌';
+    wallet.innerHTML=real?icon('Coins')+'<span>模拟资金 '+Lobby.fmt(bank.balance)+'</span>':icon('Shuffle')+'<span>换一手</span>';
     $('#stakes').hidden=!real;
-    $('#stakes').innerHTML=real?Lobby.standings(bank,hand.tier,icon):'';
-    $('#units').hidden=!real;
-    $('#units').setAttribute('aria-pressed',String(displayPoints()));
+    $('#stakes').innerHTML=real?Lobby.standings(bank,hand.tier,icon,s.done):'';
     displayBoard();displayControls();displayTips();displayLog();
   }
   function advance() {
@@ -2873,6 +3004,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function deal(mode,index=null) {
     if (!mode&&cash()) {
       if (!s.done) return;
+      if (!bank.table||bank.table.stack<room().bb) return lobby();
       return seat(hand.tier);
     }
     if (dialog.open) dialog.close();
@@ -2899,13 +3031,13 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   const link=(key,title,sub,code='',glyph='ChevronRight')=>'<button class="option" data-do="'+key+'" data-id="'+code+'"><span><b>'+title+'</b><small>'+sub+'</small></span>'+icon(glyph)+'</button>';
   function modes() {
-    modal('自由练习','<p>这里的练习不计入实战盈亏和升桌成绩。实战中的手牌会暂停，返回牌桌大厅即可继续。</p>'+
+    modal('自由练习','<p>这里的练习不计入现金桌盈亏和升桌成绩。实战中的手牌会暂停，返回牌桌大厅即可继续。</p>'+
       (practiceHand&&!practiceHand.state.done&&cash()?link('resume-free','继续上次练习',modeTitle(practiceHand)+' · 第 '+practiceHand.id+' 手'):'')+
       link('deal','随机练习','从翻前开始随机发牌，可换牌、固定位置','full')+
       link('deal','翻牌专项','CO 对大盲，轮换位置，随机翻牌','flop')+
       link('spots','河牌专项','8 个固定牌面，练习价值下注、诈唬与跟注')+
       link('deal','首手示范','大盲位同花听牌，面对持续下注','intro')+
-      link('lobby','牌桌大厅','回到计分实战'));
+      link('lobby','牌桌大厅','回到模拟现金桌'));
   }
   function spots() {
     modal('河牌专项','<p>从河牌开始，双方各有 20 组候选手牌。每局随机分配位置，允许固定尺度的一次下注和一次加注。下一手将切换到下一个场景。</p>'+
@@ -2916,16 +3048,17 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     modal('训练设置','<div class="setting"><label for="position">自由练习位置</label>'+
       options('position',[['rotate','轮换位置'],...seats.map(p=>[p,p])],prefs.pos)+'</div><div class="setting"><label for="speed">对手行动速度</label>'+
       options('speed',[[140,'快速'],[430,'标准'],[900,'慢速']],prefs.speed)+'</div>'+
-      '<p>位置设置仅影响自由练习中的随机牌局。计分实战始终轮换位置，专项使用指定位置。</p>'+
+      '<p>位置设置仅影响自由练习中的随机牌局。现金桌始终轮换位置，专项使用指定位置。</p>'+
       '<h3>键盘操作</h3><p><kbd>F</kbd> 弃牌　<kbd>C</kbd> 过牌或跟注　<kbd>R</kbd> 下注或加注</p>'+
       '<p><kbd>H</kbd> 切换指引　<kbd>N</kbd> 结算后发下一手</p>'+
       '<div class="foot"><button class="primary large" data-do="close">完成</button></div>');
   }
   function about() {
     const current=hints?.actions.some(a=>a.ev!=null)&&prefs.show?'<h3>当前模型的行动收益</h3>'+strategy(hints,true)+
-      '<p>EV 是从此刻开始的期望净收益，单位为大盲。'+(hand.index!=null?'本场景未取整平均策略的可利用度约 '+hints.gap.toFixed(5)+' BB。':'单街假设会低估后续下注的影响。')+'</p>':'';
+      '<p>EV 是从此刻开始的期望净收益，以当前牌桌的金额显示。'+(hand.index!=null?'本场景未取整平均策略的可利用度约 ¥'+(hints.gap*factor()).toFixed(5)+'。':'单街假设会低估后续下注的影响。')+'</p>':'';
     modal('指引的计算方式',current+
-      '<h3>翻前范围表</h3><p>使用 6 人桌、100 BB、无抽水的 78 个近似求解节点。特殊尺度、多人跟注等表外行动改用估算。</p>'+
+      '<h3>翻前范围表</h3><p>使用 6 人桌、标准买入 '+amount(100)+'、无抽水的 78 个近似求解节点。非标准筹码、特殊尺度和多人跟注等表外情况改用估算。</p>'+
+      '<h3>翻前全下估算</h3><p>筹码深度偏离标准买入、跟注后将直接摊牌时，根据公开行动推测对手范围，抽样估算可赢得的底池比例，再与跟注所需的最低权益比较。</p>'+
       '<h3>单街估算</h3><p>单挑时，依据公开行动估计双方范围，抽取组合，枚举后续公共牌。CFR+ 求解一轮有限下注，假设该轮结束后直接摊牌。实际后续下注可能改变最佳行动。</p>'+
       '<h3>多人及多次加注</h3><p>依据范围、模拟摊牌权益、底池赔率和经验规则估算行动。此类提示只用作练习参考。</p>'+
       '<h3>河牌专项</h3><p>双人固定范围，限定下注和加注尺寸，CFR+ 迭代 4,096 轮。误差只适用于该简化模型。</p>'+
@@ -2933,16 +3066,16 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       '<p>翻前范围压缩改编自 <a target="_blank" rel="noopener" href="https://github.com/a-hanamoto/leakproof-preflop-ranges">Leakproof 6max-100bb-norake 1.0.0</a>，遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。</p>');
   }
   function guide() {
-    modal('学习指南','<h3>从小额桌开始</h3><p>每手随机发牌，按大小盲顺序轮换位置。桌面可在 BB 和练习分之间切换。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
-      link('rules','实战计分规则','模拟余额、盲注和升桌条件')+
+    modal('学习指南','<h3>从小额桌开始</h3><p>每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
+      link('rules','现金桌规则','买入、补齐、离桌与升桌条件')+
       '<h3>先做决定，再检查理由</h3><p>先关掉 GTO 指引，判断范围与价格，再独立行动。每手结束后点「本手复盘」，对照当时的建议，逐轮检查思路。输赢受发牌影响，不能单凭结果评价决策。</p>'+
       '<h3>怎样理解 GTO</h3><p>博弈论最优策略的目标是降低对手利用你固定打法获利的空间。它会让同一手牌以一定的比例采取不同行动。跟注 70% 表示相同情境下，约七成时候跟注。胜率另算。</p>'+
       '<p>出现混合策略时，点击「按频率抽取」，系统会从 1 到 100 随机取一个数，按图中自上而下的频率分配行动。若第一行跟注占 70%，第二行加注占 30%，抽到 71 就练习加注。每次决策只抽一次。</p>'+
       '<h3>看秒针练习</h3><p>点顶部钟表看轮到你时的秒数。比如跟注 71%、加注 29% 时，00 到 42 秒对应跟注，43 到 59 秒对应加注。记录的秒数保持不变。隐藏指引后只保留钟表和秒数，不显示行动。</p>'+
-      '<h3>读懂桌面</h3><p>BB 是大盲，也是筹码单位。D 标注按钮位，翻牌前 UTG 先行动，之后依次是 HJ、CO、BTN、SB 和 BB。翻牌后从按钮左边第一个仍在局的玩家开始。</p>'+
-      '<p>无人下注可以过牌。有人下注可弃牌、跟注或加注。加注框表示本轮投入总额。百分比按钮按跟注后的底池计算加注增量。全下会投入剩余全部筹码。</p>'+
-      '<p>点击频率图里的下注或加注金额，可将其填入下注框。调整金额后，仍需点击行动按钮确认。</p>'+
-      '<h3>底池赔率</h3><p>直接跟注的盈亏平衡权益等于跟注额除以跟注后的底池。若底池已含对方下注共 9 BB，需要跟 3 BB，则门槛为 3 ÷ 12，即 25%。未来还有下注或其他玩家待行动时，也要考虑后续成本。</p>'+
+      '<h3>读懂桌面</h3><p>SB 和 BB 分别标记小盲位和大盲位。D 标注按钮位，翻牌前 UTG 先行动，之后依次是 HJ、CO、BTN、SB 和 BB。翻牌后从按钮左边第一个仍在局的玩家开始。</p>'+
+      '<p>无人下注可以过牌。有人下注可弃牌、跟注或加注。加注框表示本轮投入总额。百分比按钮按跟注后的底池计算加注增量。全下会投入剩余全部筹码。若你的筹码更多，「最大」会按对方能跟的金额或最小合法加注额设定，未被跟注的部分会退回。</p>'+
+      '<p>点击频率图里的下注或加注金额，可将其填入下注框。输入的金额按本桌最小筹码 '+amount(.01)+' 取整，最后以行动按钮显示的金额为准。</p>'+
+      '<h3>底池赔率</h3><p>直接跟注的盈亏平衡权益等于跟注额除以跟注后的底池。若底池已含对方下注共 ¥9，需要跟 ¥3，则门槛为 3 ÷ 12，即 25%。未来还有下注或其他玩家待行动时，也要考虑后续成本。</p>'+
       '<h3>牌型从强到弱</h3><p>同花顺、四条、葫芦、同花、顺子、三条、两对、一对、高牌。用手牌与公共牌中的最佳五张比大小，完全相同时平分底池。</p>'+
       link('about','模型与策略来源','了解精度和适用边界')+link('mode','自由练习','随机练习、翻牌和河牌专项'));
   }
@@ -2957,16 +3090,17 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     }
     modal('翻前首开范围','<p>前面所有人都弃牌，轮到你时的加注频率。大盲无人跟注时直接收池，因此没有首开表。</p>'+
       '<div class="choices">'+seats.slice(0,5).map(p=>'<button data-do="ranges" data-id="'+p+'" class="'+(p===pos?'on':'')+'">'+p+'</button>').join('')+'</div>'+
-      '<div class="table-title"><b>'+pos+' 加到 '+Preflop.size(pos)+' BB</b><span>首开 '+Preflop.rangePercent(pos)+'%</span></div>'+
+      '<div class="table-title"><b>'+pos+' 加到 '+amount(Preflop.size(pos))+'</b><span>首开 '+Preflop.rangePercent(pos)+'%</span></div>'+
       '<div class="matrix">'+cells+'</div><div id="cell-note" class="tip-note">点选手牌查看频率。s 表示同花，o 表示不同花，对角线为对子。</div>'+
-      '<p class="muted">6 人桌 · 100 BB · 无抽水　<button class="source" data-do="about">数据来源 '+icon('ChevronRight')+'</button></p>',true);
+      '<p class="muted">6 人桌 · 标准买入 '+amount(100)+' · 无抽水　<button class="source" data-do="about">数据来源 '+icon('ChevronRight')+'</button></p>',true);
   }
-  function history(state=s) {
+  function history(r=hand) {
+    const state=r.state;
     return streetNames.slice(0,state.street+1).map((v,i)=>{
       const line=actionsFor(state.history,i), first=line[0];
       const before=first?round(first.pot-first.amount):state.pot;
       return '<div class="table-title"><b>'+v+'</b>'+(i?mini(state.board.slice(0,i+2)):'')+
-        '<small>轮初 '+before+' BB</small></div>'+events(state.history,i,state.hero)+(!line.length?'<p>本轮尚未行动</p>':'');
+        '<small>轮初 '+amount(before,r)+'</small></div>'+events(state.history,i,state.hero,r)+(!line.length?'<p>本轮尚未行动</p>':'');
     }).join('');
   }
   function archive() {
@@ -2974,8 +3108,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const rows=records.map(r=>{
       const p=r.state.players.find(x=>x.pos===r.state.hero);
       return '<button class="record" data-do="review" data-id="'+r.id+'">'+mini(p.cards)+
-        '<span><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+' · '+r.decisions.length+' 次决策</small></span><b>'+money(r.state.result.net[p.pos])+
-        (r.receipt?'<small>'+Lobby.signed(r.receipt.points)+' 分</small>':'')+'</b>'+icon('ChevronRight')+'</button>';
+        '<span><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+' · '+r.decisions.length+' 次决策</small></span><b>'+receiptNet(r)+'</b>'+icon('ChevronRight')+'</button>';
     }).join('');
     modal('训练记录',rows?'<p>最近 '+records.length+' 手，共 '+count+' 次决策。记录仅保存在本机，最多保留 80 手。</p>'+rows:
       '<div class="quiet">'+icon('History')+'<h3>还没有已完成的牌局</h3><p>打完第一手后，就可以在这里逐轮复盘。</p><button data-do="close" class="primary large">继续训练</button></div>');
@@ -2983,18 +3116,19 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function review(id) {
     const r=id?records.find(r=>r.id===Number(id)):hand;
     const state=r.state,hero=state.hero,p=state.players.find(x=>x.pos===hero);
-    const decisions=r.decisions.map((d,i)=>'<section class="decision"><div class="table-title"><b>'+streetNames[d.street]+' · 底池 '+d.pot+
-      ' BB</b>'+mini(d.board)+'</div><p>你选择了'+label(d.move,d.call)+'　<b>'+evaluation(d)+'</b></p>'+
+    const decisions=r.decisions.map((d,i)=>'<section class="decision"><div class="table-title"><b>'+streetNames[d.street]+' · 底池 '+amount(d.pot,r)+
+      '</b>'+mini(d.board)+'</div><p>你选择了'+label(d.move,d.call,r)+'　<b>'+evaluation(d)+'</b></p>'+
       '<div class="muted">'+d.advice.source+(d.hidden?' · 已隐藏指引':' · 开启指引')+
-      (Number.isInteger(d.turnSecond)?' · 秒针 '+String(d.turnSecond).padStart(2,'0'):'')+'</div>'+strategy(d.advice,true)+
-      '<div class="tip-note">'+d.advice.reason+'</div></section>').join('');
+      (Number.isInteger(d.turnSecond)?' · 秒针 '+String(d.turnSecond).padStart(2,'0'):'')+'</div>'+strategy(d.advice,true,false,r)+
+      '<div class="tip-note">'+reason(d.advice,r)+'</div></section>').join('');
     const visible=state.result.showdown?state.players.filter(o=>o!==p&&!o.folded).map(o=>'<div class="row showdown">'+mini(o.cards)+o.pos+' · '+Poker.describe(state.result.scores[o.pos])+'</div>').join(''):'';
-    modal('第 '+r.id+' 手复盘','<div class="row showdown">'+mini(p.cards)+hero+' · 你　'+money(state.result.net[hero])+'</div>'+
-      visible+(r.receipt?'<p>'+modeTitle(r)+' · 盲注 '+Lobby.blinds(Stakes.rooms[r.tier])+' 分。本手 '+Lobby.signed(r.receipt.points)+' 分，结算后余额 '+Lobby.n(r.receipt.balance)+' 分。</p>':'')+
+    modal('第 '+r.id+' 手复盘','<div class="row showdown">'+mini(p.cards)+hero+' · 你　'+receiptNet(r)+'</div>'+
+      visible+(r.receipt?'<p>'+modeTitle(r)+' · 盲注 '+Lobby.blinds(room(r))+'。开局 '+amount(p.initial,r)+'，结束 '+amount(p.stack,r)+'，结算后总资金 '+Lobby.fmt(r.receipt.balance)+'。</p>':'')+
       '<p>'+summary(state)+'。EV 以当时的决策点为起点，策略只适用于对应模型。</p>'+
       (decisions||'<p>本手没有需要你作出的决策。</p>')+
-      '<details><summary>全部行动</summary>'+history(state)+'</details><div class="foot"><button data-do="archive" class="bordered">训练记录</button>'+
-      (state===s?'<button class="large primary" data-do="next">下一手</button>':'<button class="large primary" data-do="close">回到牌桌</button>')+'</div>');
+      '<details><summary>全部行动</summary>'+history(r)+'</details><div class="foot"><button data-do="archive" class="bordered">训练记录</button>'+
+      (state!==s?'<button class="large primary" data-do="close">回到牌桌</button>':
+        cash()&&(!bank.table||bank.table.stack<room().bb)?'<button class="large primary" data-do="lobby">牌桌大厅</button>':'<button class="large primary" data-do="next">下一手</button>')+'</div>');
   }
   function focus() {
     const on=document.body.classList.toggle('focus');
@@ -3006,20 +3140,26 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     prefs.show=!prefs.show;setPrefs();displayTips();
     if (document.body.classList.contains('focus')) focus();
   }
+  function manageTable(action) {
+    if (cashHand&&!cashHand.state.done) return;
+    action(bank);
+    write('tables',{bank,current:cashHand});
+    if (cash()) render();
+    lobby();
+  }
   const commands={
     clock:()=>TableClock.open(modal,myTurn()?hand.turnSecond:null,prefs.show?hints:null,Poker.legal(s).call,label),
     train:()=>{if(dialog.open)dialog.close();if(document.body.classList.contains('focus'))focus()},
     lobby,seat:i=>seat(Number(i)),rules:()=>Lobby.rules(modal,icon),
     'resume-free':()=>{if(practiceHand)restore(practiceHand)},
-    refill:()=>{if(Stakes.refill(bank))write('tables',{bank,current:cashHand});lobby()},
-    units:()=>{prefs.points=!prefs.points;render()},
+    refill:()=>manageTable(Stakes.refill),topup:()=>manageTable(Stakes.topUp),leave:()=>manageTable(Stakes.leave),
     mode:modes,spots,river:i=>deal('river',Number(i)),deal:mode=>deal(mode),next:()=>deal(),move:play,
     toggle,close:()=>dialog.close(),ranges,about,settings,guide,archive,review,expand:focus,
     history:()=>modal('本手行动记录',history()),
     profile:()=>modal('选择头像','<div class="avatars">'+Array.from({length:6},(_,i)=>'<button data-do="avatar" aria-label="头像 '+(i+1)+'" data-id="'+i+'" class="'+(i===prefs.avatar?'on':'')+'">'+avatar(i)+'</button>').join('')+'</div>'),
     avatar:i=>{prefs.avatar=Number(i);dialog.close();render()},
     sound:()=>{prefs.sound=!prefs.sound;setPrefs();cue(true);toast(prefs.sound?'声音已开启':'声音已关闭')},
-    fill:v=>{updateSize(Number(v));toast('已填入 '+size+' BB，等待确认')},
+    fill:v=>{updateSize(Number(v));toast('已填入 '+amount(size)+'，等待确认')},
     roll:()=>{hand.seed||=1+Math.floor(Math.random()*100);hand.roll=hand.roll?null:hand.seed;save();displayTips()},
     amount:v=>updateSize(Number(v)),more:()=>updateSize(size+.5),less:()=>updateSize(size-.5),
     street:i=>{logStreet=Number(i);displayLog()},
