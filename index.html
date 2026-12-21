@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="description" content="在六人模拟现金桌练习德州扑克的位置、下注尺度与混合策略。全部金额仅供训练，牌局和记录保留在本机。">
+  <meta name="description" content="在 6 至 8 人模拟现金桌练习德州扑克的位置、下注尺度与混合策略。全部金额仅供训练，牌局和记录保留在本机。">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="RiverLab">
   <meta name="mobile-web-app-capable" content="yes">
@@ -796,6 +796,108 @@ summary {cursor:pointer;font-weight:500;padding:14px 0}
 }
 
 </style>
+  <style>
+/* Table selection and the two additional portraits. */
+.avatar.extra {background-image:url("data:image/webp;base64,UklGRihXAABXRUJQVlA4IBxXAABwMAGdASoAAgABPj0ai0OiIaEU+W4cIAPEpuulvxOx+h/LTuyv1+u/yn7c/239uPmz457kfcX4P9cf335nf7XhV2d5nXQP/d/w/5UfL//c/sT7wv07/2fz/+gj9b/2J9ar9mffF+7vqT/bn92/eW/7X7Z+9j++/7z2C/7V/uOtL/yH/o9hT9zPTh/dn4bf7D/1f3G///vjf//2AP/zwJMt/jz+68H/LB8A/eP3Z/xPLs7M/73oN/Nvxv/I/yP7vfE/+38EfnF9LewX+X/0v/VfmrxoYCf1r++f8X7qvi2/C/8fpZ+9/7v/ve4L+wH/M9j//L4q3qX1AfYP+gv/Z/jveJ/zv/j/ufzV93P1j/7/9v8CP9A/vn/W/yHtx///3Yfuh///+98M37h//9Ds8Fur+0Xbv9gtR6fWqc79ZdTO3l5wfM4t0JnEKhrExj4FmQb92S55qkNwJS2ZJMd/aXIvywSMgJCuS+I1RtBZERdKOz4tD4JEGpTfaRYZEIxaIsIbNVy4XYWfTXXiwD/NABGXRAiLyZqRN69EHuYP6sILZCTutZ/FulXb9xQWBi9wbdyJfGp/SvC5JK0KIw2zfWtbfzPeJSOyXVo+qQRDfdX/KktQAoJR0atpx4NhvdB/+m0A0jFDIvVwiUy2MvBYLXCuWHDFxDMlTJBNMiQvv3CiZG0InWRMnXDqqLaLWsN8frhfSr1Jxq/kv6sOX5XTTmi0LA5RffTewZEYYlvz2bxAym+hWw+9M8Y1+o4qnpjYL8mGlhqtJ9xJF4PNQcEZbv+OB84cLsF63e0G5IVq5N2EUADjmebJRiFzbF8PLyd3I/funPvHvvhZ8/AWlMVDw2zegMjfmPcUyKntuYl4R8A4YZqHTMPDNEEO38JtkCoMstIQ6Hz6sT/EvqvWtaj/SwHQy/7PvVXbtExPcO8q/daafHhe0MIVkQYgk4Jo5dF+vpprX1qMa8FoIWPCgLi81t7uNSsuA/l5DW6ASLkyo+rrD0lTHHhVghUyG4cd6rRs5kzq3os464PibvLxQmE6WU+NMipfFaB21a2ZJvg579pp/15WM8IbOFwYVqgLUqFLQBREgQhSWmyFtebiozkqdIUwHNdb6W58dJ82m4qzPAkP6mypCTrk1m5FDvYqrPx2xb0ICeoqJK5cC2AQ4LJrNy+BoXUPSMe/RwSy50rSlCe90co1ssf+E58rKvMuVG+tse2Mxb/+Bu7l3/n+Ze/bQYpJ4ITM113DguS3cDk7ZtgP+GSYdkuan4QuI+3O728Krecu5BuGCWQ4xK5LUwP7CCThes+83gxtdM2dBPP/39bxohqOiQhJihm/id1Q3zp6iqPWHu26tWvRo1FdsY7T4WAfntOsiS2DvpY48u9HPHUWsz4bGjzW9Kw6D0ovgKyMpT3uDYlpzIk/hwURexshXx3LajLQyCvYgvPJcKdhJnQJLR6HrfqDF88ynaj8vk6LQkhe8oBrIira9N8arjw6Cn2qrxn1PoRfXLGv8WGSyHomxS90URkjkeP1rCH4kWQ1jpltkmq/lbrJzI1StX/bzD0eR1o6q+2WJrl/6rgQgfl4tFyJJT899lnVDVB+aQRkW02XPLBuw3dH0Zt7dBeOQwiIJcNP+9Q2E3+28nUwnVPeuliVsIK5OEObQTl8xjEYc9a9izKe2Ne74012Tlm39k/ZCaG/FcFjRDxPRJTgqI0rEsgxuzJ3D3p71+5NXApbGnp1k5Ym3Kgei2JcCuL0DQC/iSmSfvldR0pPQYY8DEjVv9h5i2jpYhgtWwnCCjqawzEO3qmAorGDaPCO1haZ2JAt48gRqZhWYb0+xFqIQdomcDgfwAgEAB4Ti55NWH7sKHtCO2TtSVBwtbplrnecVOv1fUP4YTZLUUwvHEOMnKQMtyneHnTGuUIFVQmbpfNehOPrj5a5ncjjCz5GbiqcFmtgBC0urxauMt6/btBweiynUoU9BSuOb0G6LV0amtQQw5pJan1WgzFTuEYnlVZIhSYg0VdM8s7xrhLKs5zcVdEBiuctUo/T7K8XOdydzP+exa11VSPoAIqeDlxppvgdI2Oze6LoR8sApZeZrvglG24VHxLZw4XNWXuIMDJrlc64Tz+0dxx7cPiFq+e+dRL9zQKfjDyqzWWORA9lqe/tlu1iYHrk8jN6QXGgT6GozsKHXXl2zlJlOZJ/CyRnntT9nrY6Flmne98jcZHfB6cqjEyB7FABHr+LxBddxgeEbueCDCr5WUviLJLzl1sVvkQACRnG6dyx3090ABofPakmGktPnwccAXCDhuvnD/JPThtHQwgcQI+pNCLhJTyx5cPFEHswW6CpA8m9f5uYfzhVWLbMyBc4j4huFUzsjoaAIPQg3KT8nNHWHFFWvKzf5rA49pFQgtcEfAvdpsblF9HgV2mNc2uAVj/OguJQrkIxBwyMiqycokAcht/d+96GoEmxik3NCt9ZRqNwoPY3q7w3vcbZH+2cf3X8/ZswIVCqEIP4LFLhyH5WqBf9bk3JTLYlq4wsqvyrXjjDNYXq7pKgu7Wqttp3oVDVp1q6c4ZEOGvmpo8X3JRWqHJeMSdnbkrKy7eIOjkWiwveRv47dPLgwlhNbkv8lJmc5GoikP/EaR9HWT+XP7+onMIgy1QZ4YPA1V/W1lL5LUcxjzkcgACuuZYoBovrOJ7lcS8keOPcVd4xNuFI6LT1XszOIrgJhNIQ9dsuXUI07XLhCH/ZOKPNDnH1dmXj4K3BMEg7NaYhVXTg219ZyElUzUOn+9QnZS0G23D3zwfs0Cm4WZv37hOwk2N6Rvy5YSA890ZkfLJaD+3pNgqHqf/B2fZ1sQc4QQ1x9aVPBpQfX6omhd5Rp1Vk84ilYQKZq/uYHXROnHPP+VX4f5wvcRO2W9a8cqSc7bNplHb/s1LGj1ZeNX0rG5/qOvc9P24aYWn7ZReIjPfB69a4Ska56nyxgmypn71KuFGJGj5k13uTVqmZ7lSZ9A9BtVP8EJtu2VJtwnQgj7t0gEpFRjUII67UkU558fylAkdcN/y6ChjN6TfBVK4fZEr6yq882jg+8rrTRlONtrrC1C/IM1keEaaSJsMm19a1bnff8P3QGpD2MlK819gCUaOjux+cZwJc7eEY2Y071tbD+pn3BwlqtX1cyWkmmQ+M9VnXHnheF1KnqmWxXnjjBV8JH/ncNf/5hmswv2qoXEWhSq5Tv7K7Y9Bm9IHxeYxc6yMi0verW9GLlfEuz+OwgPHEt8k9eoaKEt5Rf19GpAl+gAD+/ddrU4NdXUb3fcsfzboRcsm9GebseHcN47p3FK8/f8xinbEFLQIooxOXiUectzQLEIkl5f9Rz2PVdgiSOE9HuguXihUYLajHA69cmHx3i/mU1V+f+4Uh/uYiYAMAQVDcL7+fxmb27Htvefilu6CL+XfrzmXc91Um3zNh8moi7Ix0XDaBNKc1WW4YIQzjctRoLnO6+havSujf2yrosBClk9WCAf7mpYrKiVfVhPeQDWUOD1MxHKi+ZJo3qn2tLbX1EpKDqUPqlCTmFT9Tqm8Z2DhLUQZZq5v7n0ZfVON9fkGQOhZW+LTnICYho1A7x07odkSGkq5jTreIjBaA+VPwrUwWpw3M3CyyJecAWGKCLtaOvxzfpvxR6HmrYPrTIC7wiFPJOU12lDvpqciagzzarzb2QHMC3MxH/ReKxX9cPbEHOApmr/zRTOGC01GUl6vRjfUFl8VS3RGzfNxf+cFGkTXqEdJNUtwqZ5JEMJ5RRZQk4ys6KSz6Ffqy97gfQ7aaGzcD9vGGmixk3qM3UZsOcUoPDdxOOH98qS7KrMR6XMDPUjTZFDHCUBZ/4ETsU0QN79ohHEvY5TsHOZhlqC4NJ62PuHB31kXzXQGScvq2ZrMblOxHdeiXrRKZ3Cqp3WPJdjKjqfRI8qAGMhW4JQnU1NYTIAM3pt9t2qoTFmyAbxAFExQrGJsDCg8U2QscC9ZBsOjm54yQqqclZ4LxNSf2l0YP7/G+JZd3GxSwsPPNAE7w/eqTQAmF14V4muSKEeZ9qRbxQWa3NWQ1MLuu/Oa/sGC441eq2ukfh7BrsBfMNjXt3drbXIBhogiN6/iHiQlrn/yJEIn71yelD+m0+olcA4ilG3SaRo2PeOc3ebH1rk6CiRhdscojke6mYb481uOUHAZz9ZYhkuVANYB8h+Qp1Gae9bYNdutU8YuBJ4A+BHei5lCOQ+p0KeFcvf23iM9/BRUj2KLhxbt5Mz/sWdBNC9jTk5Ra7mhp0V/dv8fcobqmjtEmnrvt/3XezTGHH0jiq9fInWaSqTLCHkAU+3vV4ITffC8f9Iz6IyCOXdx5qOeV9EaRfueLU2A5UjKvNYkrMQ6fUtC8FBGZvy6pFaA521NtRp8wt+ROPpnKvvgZFX075MzdqUg8g5iRl9LGX4jWgB4TTMtjABgYcfFZ+Qc6XkwkBMy93L57ChHbYGDmmkWadPJQUNfimL/TQUoNaOxI90FuOt/oEbgAHcq6mackw4FVyIKee73NfHy/K/1QdPfEkE4AwHAIDTLKB6UNHfVmAqLBvfcFrXgZXKiDBib4hJ0sHM+oW4i8O0q9s0L1NEV76cdy/sd13W8HEWNXag2GAL3xVC0Dj5BBv9DO+4ylalRg8UDbrmzC2+xeomaLkAChoT2j1T13GlYiA05bIuKgZfjFYBvOu5VssjxWLe9ZV6myDVmPTAK44FvQVE402El7GaYHnGPiCpti2lrODFUYzP4mKxKIwNxkY1SRBY/JQyCYpFX9gEa4Vm2gExJbLxayIzjggEwEDuobj3f9FZWzgBnT7Ur/W3cUt94bQ/EfX7YP8qp/g9WqLeG8WgKBZUOBWEHNUCUUd8yclMakVhVA5yQR7Z8/MBF1WSowZ6/I534P49damQ4StbCYEMBDZqP9MetJZywCLnUJlSD1Jh5JRWLEtGTWkvwp901seC0tMkewHavh+4/+Pyt2PXKLmksN06bQ3ePr8JU3XMYaeqp8wUCRm6ifGraqZKYE1gHDltBcdf5GF8Q7n8GeqdD01wlPW0B11aNp0rqtfES83qPUKWgKFeMk2XgRXoUXTlSASzwi/QG3lrDyVzx2B1k8Y+QrunlCUEqiSYS0qf/VFMk0D8diTEgHPeM+f3GuLWriIFwbuq2mfz+huE7pvxHdMX/iifsPmuNne9a7+RiXc8QdOcxRMGNAGPsoUxHMLtP0l/NJPX1fq9qCMBfiG3FSGL2PUxLd9g9HjQ2crBp76OqGzYVBWVPdGQw73G2mR76JbwM6OSWJqrtRwudnjR6JWLRJk7MObhgBZwp0USgl7W/eLtDEXb5GLrIKc0A4S6qsKBHGGR8QR57k9jSF1807TM3EhzafQWi62RzSg6JMIvqPY68BW44oJFOkYAGeK+rWOsPy6z3vH1uilosMvXwAnoB3UxM+/gljkayp/G05BRL7UrnM5+jGomR3VerbYtPSn15ks3j4rOhC/PbQbHkIYsi59a0f6XirW2gPbp7QgV3bIg/v/kRBRCijEdpPeBfWHkiomJH14ZdyRMAoU/bgzrOyQ9Z25XXFSmMl8lrZdBY5smEMJxJ89I2IsJdMwUrfoEss3cho8RYty9pB7apO6h4aZ4xOWDRZq3PZ0Yeld6ZsfmQfFMiPctGRvS48D/jL10vWwP03UN6xcdaHdrlWBTc9UD4oea/XCNun/cxYcbMWSx4Q6jVRHvjfpFJRRpEiWCY/tX29RbivEV2N4zzkss2lS/VUKtWlK0sCU+gX3KH7UlVoH48fwCe0/3h5hAMoyogpjY4Xa+q7yuFrf8rr/AN0WPjd5bVb8IEd1Ml6+zVeab0lYxVYdRFW9BpGFm7gPLf6OzNXD5yaTxzhiJzC5QkO1JkFkLAMMP+CovpbMFr5Tw875QwqJSYEHcCjKwAT0sY2Wq7x6ns+nLu2PYFkjKB7O2kdcUZHy7LL/FRXzijo2n/1/yxkU97lWCNDvEsifr71iVxQwt2Y3/FgswhtNUIYA6qRvjxwo0kIcvcXo6ppkDqddGixwaPtxRxIRVnFhy6oshtbtJs4tJtnd0uVnQf9cz/taX+VlSLE8nDb5Zkh7ZrmqhM12EZi1etHo1NULBmiQsFDAmPMTCefFoDhJ5YJ36mN9ky/npzGWtdqsjF9vkNTugQCZtIxJVBOW4biWSrIweSKDG9jE1jcNpaoeTAxaRB1AMqVFSAxbUsyKIFFfp/L2paOGuk6O6WhtZYKuRwPGbzHCPBEctX+PQ/S4zRjXS+B/R+q7E6O3uIytkeFa/0dHzp8jxRHR0GEQllqNcYiWfjqgLlX+70LRGHK8AgObEijvPxpAEjn1M1A5dCWPqdPHl54DzvTqEQON5M0u20st/LyYKmyw9rip5PY5mAsNzqSE/y0XEb/ZXNPDetvHER7wqJNShDN5aqwSRE3HyLNZgl71SjjdNUaYhPP2vScBlEWy2qk4+m/guoCxdfhWsI1+ZbE32HwsVyY9Ycepxbm0y1vn39zmiU4b+U7pEV9GlpLdiUAJCjXr2cpCuGnn4kOgFq15j8521TOpgjray4blpTVXd/GSaPRJNplvSe0mcaapkp/++ceSV6oGih7xIMMtsNT3OlPta9SAVuAHrw79TI/ZU01PAyebcVjZ2dwZyMOphS6Li5t+5h8oOfPy/j7qaObNajwQc9VBvuWznghOUGcrCJbxHcsmdZJa2/nk4478m1M2jKcZuXgmMAKcw0pz9nief7HQCb24VnWog/kRszV/rDl1Rqo5Ytqnk+IExVDMkasqTlQ4xVbW0vTHhbTfvQ6EoJn8TMrLsOznZXqkDYfNzIp50JczSK5xTjIvL5KguqbJ9XHVwqdDe0T60Ay4d+/i1wDYZdiWGAvj8EMDP0CGAHg1GszixQFdv91l6r1xKGJajtNMz9wPY7uUu0FQPnCkFwTOhj1CSzrMqX4IN3m6mGbF36/WncU/uPs68OINsBc3jS/rn83EuA8hJeTvtniinF0JfztAb6tFzLxU6SY6J4q8uFZDfZNhd1vvNj55ewbrQ4VPlcQ8dhQ212TOKTlGcyaRCCuRYqaP/M+BF6sQ4BoKeBqHKziCTzYG9RM6KdEPQRW5KigeqdJMMvnwRYqcukjnzbpLM8nTEjdsRSlYzvOGf0RoPaKLAY+c9czduGmyL8gON1R37XnYfXWzpWnJ3i25gBkYy6LIoylLHKCFl9xuYS8+nXtZKh28PQeuZBrC4/3xFhsV1REeBiUmb9nNqs202NAPzPrKeE+sgzyMMPsh0GWa+hbrhK+HDGrenI0WoU5UzGLL6Sqt4+dVOZ7fKn577rwtTHF4zupYS0QYfDpPzHMNgqwxkEkZ/MAenHwTXyeIl9P5GXh/Dmj9xlrKqNsswgZiEEIJQNacoD4KVjmtlrhqNSy+fQdN3jPyEZBeeBKvKb0vgeX1i8VYYN8aCaCtzy1je3I1Ro2SecjjeVLgDd/gPjrAN81FlP4z4Vkj7jTTVKbiAbWdc2EA9Zrn/+vHxew5swpBoAmsNMJar4q45TmCUT+Fd3ihhgwy/Uo8tJ2F4SrKkJU3XBHDBSJh9krnQ+4nt5senAk4DJf1SCV7Bu9pqcBSc6vowsGyjg+gi3OzyhHHSO3FMBVyfR0V6sQsxg+t1ntDh6OyozgAglj82kn4j6RcYNSrNsaZ4Ik33A87Z7GqvBhboUo2bsK+V6U3W0r9GAVHOhMmSJZVVpHcH6yMi0bQih8f9aQ1qkVnRCzZvSjXVxiD3ktZkRM5nCMOj1cS+giG5NzhJu9q6scG85MJfAMw/b3vutWftaFQUofl+IdXE/I+hBscrP1dKQt//dO6pr3Uj3nizNpCC6t+CskzCQVNZQfQunUcF48cC/iN/5EOBlHHvXzmckkfPoYP3hmnFTW9W/hmpXdow7XwhkMu9kZTb+Wm78riWwkVDU0jscBzflRf/aKGd0sG0q1zDXi+rIlXdQBBqSjXgOPjfJVfsLoGzhSz7sCAY6O6zNjRBbWQrFRF9Z36XhTaz5mZXljmyFqJ19lUDQWCsDbwBwXMS7ykbe0I9j5ZsClnT1aG3oqb4iyiXvMPkNvMW/L0GWcqtUp67HR3seWXkeYeIDRZKIwgjblbwteJvafUZRDO2ivuRlcT5ncvXAvw9YIHWZGZpE+yB69aIYEg91vo1XMNlV2AIsfdYHpmMjnGo7m91/fEJLPTdAGLpV++OynZrxg5DQHQrOoINAgPBdQIBRelYTwom8JLVT4Y3G60ZvJWgbKyMYSHGUx77ANfPS+NUG73XMYNEpCfePTnlYLMTJnhEnVsNuQqsU7pOflaho3YyFvLghMr8vu77FKPl6PWDSwRHzQL+njWvHIqKqgXMWWQyNqQXufv2sZZloTBEbsqhO4X4j7mVIQqmfKP+Bsvj4vKsxEBEq6WiKG6hT/Ufxg1jDeJKn9cD8pMMcaXKYJLjVHJVHMWqGFft383Q7JIIgUxrTKEXdS44AHP6DeqqX3WgZhWYW0LUtfkVSb1JL90FiAafKpolw/kqxj0PxHYXNJLcBzPpMN7fvEpUYpgd6DgOB4p8Xeb23mLo/FaEU1pPy1dsLwXDqE4hssPqUgmQcq5sMoHSKeWz4KfAOuU8UcPc8jSsYV4cXpwrLt2zr7Eu1r4IY9rMXQMD+2YNgWmT+AtzZ37WUbQnaqVnzEhZW755zD1I9ApJlfAWHdhs9kXcgVjLFsj2508r38eclMOhcRmXDqQq2cygjUhRODx0NucWlxQkoUedYynDWKbRH7y/Z7F24s0psRh8fzUUdF21Vv+MMCOuSyRrrNDOlLnD7jBYKFiDgOOzTDFLuB8FZK7o9SFc3hLbZvjiEh5aeLhBrcU+fMMtrNwxZ6w2ZiavJFF1hYNAdWQFl/lFkKyGqN7vFIzDzjBpP5R8ylXmzIig0F3Y9zy3S9ku7kyzB0Au8lWZQ8O5uMfCxpQw5JZXhCb9+fovh/XwTY4ZkXs00K/4M1JwTU4OpNEujVWcSHN+s4Sy5oDaNsy3bkgSjerALfMOc2IZ7WBy9T9GaqvRmDzjqo/0KqjvWXGo+7AMzgFDols7IanioEDho4AasWJtlTvVqkQWRP4OqKvGBImZZqNeVYyA2TSErMD8pVAToEUVvFdueVgm5PmrFni6zfm0kQqNcvNh/kyD7mP7gDd7O9ZOU0EaxrAn/tN32NsGqBOKnLVYU25r+/Yx8WxhMXrI7gPgagBjAAJEvQMgdWS35ZGf3ApiPSxKym1iUeFb2rwwajderzVWHeG2evpsp8rBvfxJmSrfYUppDGc/LwfAkvoKPkDUHYIQ8BrykhWNzu1LdgrHzLjwunRk+s+P/jUILzvBtfqsxhnWxl2ksNpdRfCOQ3FSnK73/PgAQH5s7frl3yRUXe+GiOJ4wl3x7zf/kwGmAPfdfF2x++XnTWMo0GVLRBQrsbq02v7py+NzkEajsSHRd860SEoT30N+sXucCcoePxawjFjg/kulJ8+TJujpeRTTASK1rNQ4uaY/Kqp6sw2FjiJuIAk4stTbkFMRKywW71CSPk/9xHU4Ifc3Y+guuveOuMBCxjzvmbpA7cqHv2GUHDC3baKZmhvrdQ5v1t9QXRbymjY75ziQccBjHB8vQyjFHaYFJnldSHqFWc723On7MGWErTRJE3ORPt4LYY0Wy4+24kKKTrpgcVtVHExyQSZDWYeqN2Vlk6Hj967N+YlueWWQ1bZy4U5q8usC2djDx6wuE0Vl8uoTFtbgagw86nbvrlmPck1prKfyuPU8TWh2FcSnujqPR+8jQjXgvUju7DMj90o3dP7Xw107kzDIlURk7tJIrd5ohyxElySoWvEXxAqRDtWQLI0TPsLjaPh48etpjuHonorPGaTysn2U8l/e992uTgMSKclTLgyKUZsOhBJPavPwnE7Jdn9oNak/OLmi5FXdo9KXYDhsqxFeWn/F2JOHvhZnAHSRRbyTBVBYJvuD4T3HQo+4CquUgym5Dc5m1NZNOE6XyXi/2TBlb5/SgTG9GUuDi0St8iJ0OihD60Q4aiCipW3b8U0zqBplVdGDbNYaMFLEuMSFyEz9LBym42OYHmQgQT+Opkx0eSGwj23bXdu7BllOEsz70oqqVBV3IiYwwGFHogV60oNNqxTjEGVX0J2a0V/TnIjS+s6tnjbKTdH1746pYNvb7VgnauonbdoVM68Ef2+3hUqHRZa8mPQ+z04lIWhg6LLPIHWrbGlvOs4FA48ege9WhpBHWajK405PgWLSig9KsNsSp4/KXLhQlnQuEfZatNJyHn2Lc7ztg4/jxQFmqT1voOKML9QpuZVLYMb5gGrRy2xwg660v1PA9v5cEodlyk/ECIur8EaM1kQx9/qittGs4I5Tvo10Oz2FlnPcpHsWnoclNOfw/iAUbSgGQRejmBa7UXajykFwfiSByGtJvroe5WYEOjwM5VtQZOGIIGiP+pYN/ND4VUD02dc5/9u8ErEeZQGzXG08gj1x8mPidSxWmwVkYeNBNmDx0SdLOG2UTV9ppMV3brIyQJsc/LsKiO3HFR1+1rklH0TLUeY/2IK92bacrBCNVpwhxM76iOVzewh/UGLxT/TvU8S+7DqM5PdBF+3Wdzvr2J318UuLT/63z8ZxaChpjA83okNa68sWLcfNGzM/Vs4V+pNLG3vjsrd6laI5Itcf6ww7F0eq36oewxygnVGpF3778VPqu032kVlV1k7kjaFeFXNzxIHatW8fSz4TkAbK+l6P52hrVwWO+oe/ZaVRYJ4b9ZlE51a02LJm0vtIj8uN/4aYokfVWgW6MKDcqqzLagVJXLH2/9JrBGywmxC/p7Hv+BFtz8gRb/7w7etI5BvStDz3s6WeIR/DW9sZx3QaH/ayzLyo30TyKNYSRaTA3pZM1minbHVF/qElJXqmj5a9pnFrlzfsorhUn6mIFNyswGAi9Myv4YD0+nHUsn575xiZ7+jiDPNCiEQcoxY+D5yDRT08gds7P+0PBog64oB/2Ic4+U1KNYSMJPOZ29072BWLh2+Fx4SDApojAIU2lVIjDRTKvSqmcZ3rco3gMbIJGMLQxuzRf3U37S9yhKZbYYvX/PkuVYl1kgl/cswukvXWwEnKYiGufkbtCw28zks9BmzKZ41QNgnz26xrmJfbWc7NUq/tHDQNs4SAiCLqb66wCLgyhp/5y+jMqaRW62Oq3EbampxtYD/DjUZrvz/1LU8HdtSqRa7rFPJxjoaAnhZuXvmJQFA132Jn8I+KHIW3sm0uFQAjvZ1xR/dz7vwGJSy/MmiIz+oiXkkWCHOeTY/njpXAX7vkYnW8Ha7Ty/j62vraRkfFxISoF4MmpcRQNekYtsfs02E9j20SB9wldDRAkFwJTFF+m3m90JmTRMaugEAKXOrhds1Id3A/FOppRSTHLP4bfQkMb2URRuSex3P61BVgB8Oqs/zpUktmn8dbHPjjrBTJS1gfKnb35pnHvdpKUEUJRgNl6zCDA0u10E28XNeihuzrnDWsusSuKmzliyq+MCEJ6bY0jlo/knaEd7DRI1zhQpaoiwfVD4Rh89v74drDaimBeFdrRdc2IRE4WWWcWkDQbVES2lLOIdkDba0Ut1fHlMFcfDpsuNix6zj+YCY8l22DChwq+XIgSsEOZJ0zP6xzvr7qV276HuRL+/1mo0+NRbLAVfBCr51qpFSVWQpVu8LfH9YMYX3V9jjRSHcSApaeFKOCLIHDVWdC2NNqfrRsYY9dY94LHR41saCdo4k7si7+auXyz0uzUO75FYRU53gpCrfoZeLUmSJ/B6Z3eiZsTVtAyxBjxO8JthRbzdhZW+77ZG3fGBAvx5gsx9Ba9NYWfmPRO9Dd7rcK5x/djSiWMkrC5owMLPLDMT5jZCngNq+gnyGyLe3nKWMzrhGCdtqCSN5SH6+JBiRy/g4PwY6wpWR94BqRHD15MZ5TBV9A63phMN1PElYVEYZmf4vzq2P+YLBSEhUCsShKdD6qY+o44VhNzbSe/khSFnmq4lqDEgXY3J6zqTY5E6w8lakypKnfQ6hgPj1WnO27I6lb4tY1KUmLUrIziSREFS5baIxYTQAAerf6td+21Hj46FBtuHU//0WKgAEaj2Q3KU+OLc5hlJEROb0/JZj40VbBPX1Y3zCFsD9Uogs+jNKCldKAnUYJFW8+9a/InF/NRj57ARE6Y48uFcoZafF3mvY5wLX8ex4dp3gdehq/ej15wA6bdTktDsRTTXAHFxH1EnRl3rjLTmUZC1+YZIA8r/yUzmXo/pUGNIBPMYQHBKvGtN6jxvIylABtXH3OEImMKTIOWCjvzogDGIES7HgBJq7X0kmeBwUy0HyJwEP86lWESGcZdL2N3v9rsA/oeGI31HrBLAmc7czIZAkL3tWRoxF/cf0inddpGsogGHMoq6cG3jL7ho7b1f/Q7DMW/rmZBSADX7Xh/BOVTjGAdy9POR8ewLeXGvPojabwfrkCp5yMhLEfvIYcraf10Ot65hE2lW71L0KP/20HQc/cWKXkRO1f7M1Z++GFx2zbCasFIKPa15aqQzVmHM70DycM82jPWpM4ZFlLm8MC8NX2B8gL/s+zGE1kTM9ny/4fRvuIGlCRjEOY7FuEsYZzz6ThDrkKPvmWcbyt9kSAbzJS3BpUZdhvw7KtqjojrdsW4sxWmuOJ50RGfL+0ijmlYmi+WP6Uux6JuspQvV/oyO5EmABcpnwdY3IqnifSXlG6cMtYO8wYlIWqG9UYgxxqAacsnH9NZjqYvKhK3EoNlr9IMh7NZoIhQ3Rq9YmieJoZYdhOxL++08bHK3xIZOYIFu/4LLgODJ3rHgcD0neej7gxmf2SC4dVP6V6kZZaaOV6zs89lmg3/VrPaoyiRUTfYKYucqaNO360p4DZOvoThs1pwRp5QB+Or6w9YRPm9P4PfT4omgsRZMSnqDotNNED531LF9QTI+TlIeBK4fcTMlca5jWGt4YRPX1IF7M3ivZmNJTO0I58HYMD8chrQk1qlSsqgSerj0PwyYIhSL+LCjDfzu0k9k4mZMFHiTZ3NC7yzMfkX4Va6ADM9d/bMFC53S3oYkvUjIIMMy9/Prb//uCRv9Zy3X2N/30UZafJp6EEhKbe8ilOMTsz4Q49MLhf6OavKbu/RZ6+hJ3QJjZa+1Xc+0NgEAB+6E7beIsE1BCwW+7koAB+1GU73zuwxj0WN9ryBYyC++QW26yxPlTrxCfMf5l13fOq8VYf+vnLpwSqtN9EMj/+zxn1RcIfHBR73niGQUpesfqVQC1BwvtjQ/NFJuFgOGgAOaRwcOB42lDX0S+QFCTok2AhcNCxF/LxvmAs/YkIWomPC2R4Q9bzRRuQG86saLxecZrVzewCP+IG39/n/Ibmi+be6kSdxDtuigb8zpUIf95AAAePWDyIUu3pGMddAMZ/ohwEFVOZTKzHyyc2qslM2rlFKrgaF5XoJyweLEN0MNHQltKT4uLwzinVCAMkGMA6c9/tk16HgC4xWveJxmraH9ovcWDH6vJF4xHc0vPm2w9gQdo+3BtNb4Ylnn8LGP+ecgJE4LdjE6BRslelhj7AAnKOx4uSYxLqVT+P/eU9kzjvHFdKgKl3arUTHYWbfEBtFfemI8iJ9RweGRJZmiy3dVfZ8uT0IQmcKqelu7bHkbflX59mtwN9SGKFUILiNI4hLXmRuogUNv/VOxqDu55lLgTHyvsqKAvq25U+tmQ3HoS9GG0q5fm3DBePmyueVuT7BERuSu9uRw6XMFPt9K0l98yUS9K779wGIPyZChzjSanso9azR2wfQFbHe2sVvCZZWGiClumGAkqS/2cRsFDc5v8ImP5gqzv1RqOzm2jTEG7VOzKRizoitqaS1Xz510z6KH3t8DxpP5cJWQt10d8cHITnZbgy4WGXSuLh6qJMzaGVuED12UWmO0bK1C9aVbhaLE/Ec2BOktIgaLQusqYkvJtvu5+ectivdWiCDfTXURd88okFfzJeTyGd1ENFCERpdHvUh7lfftKIL9q+g0utQlahRFysDXuqFZj231pLv305w1AY5Tb5y6l8V8mA7SboxHiflx7Imu3s8UpJnJBNFsEI0bD2FywfnHjf6wRznTgbyB7ph3+Hg+4mV9e9lkwsk7s9gbvzhRBnL+gcO0WqoBy/oK0N1uoqWZB4nKDmT6s9PNkrhHge6juyvfh5IUWnQ9cd2fPSIFdiTWGcNfS3ENLdfBVXb6xbz0DBJUeOQhDjzSqPcwH6rvSA2CoMCgWvmKgCuOAlb9XikwkVtFq9TnZsXsea2aJFTTBGZkzgi5L5vyYGUx6hsFARcEGvalrIUtzoXqu78YEAQoEVJNK9NY/BPC67TgTcA1YouXC+4CICli60w9kMPKIC2IeXurWgSv/dsrdeZWMZcEaZh1SVNDS5arOBZlbqDMrkY+Kvvs3RsGQ1nGEx7I7J+0/dktawAn0IHLy8//s1KCvZv4Clco6eBDiLFpAJi5BDFAlDc82QsbDjTlO+go0mgZ+f54zjb8HxDTYLJK0n8nhbxU4bedmQXTNBfoDP9tiLrIKl5GwDRZv1kuhqDW+5lCgM2hJyJFw07vI6zhewXFwExjDliSB8BKIS2f1sOr7GWuhNi+DNR0LLVXWGoJZlBCAqwx698k2fS/2RYg+fZMVR0NiIsLCwc+M1fth3jxEdK30H4mat2LUWYCznhxqsbYUB/kBZ0H9ItvRvnFfBq/QV8z1eB76IH4JCE/3cqAgjJVPDGz4Tz7vY2n+lCUWcHeDj5QslVN+f8Xyrv7YpG87jG0xta2bfRx22F3Zkd/nbpQtRvzudVTR+aou4PUvft7bwvu05WhNOCUVN363MRE7vvg5izJUzH2kODC5exZSXBIssvWMgglGlOolNAr4llk0z7p/eeFcqPioDW+aug8LyXMeU+VasXwv+TVgNG/BHOJMHnP2jkE4h+klbnGAdw4l+RTBy5eitrh3tA4hpM6jbr60G34xsRZDME3CehnpGY1QN9AjAu6S7jiDEpT9/zeukrIQui2uiPDGH8ebfkjN41v92FKfFg15KbT+Nnw1ok+hfKQq09cWYkxYa0a2/vvp1Kz/Qp+DC5mCoW0b54PBt8iYEbA3zPJ4NDCitsIiNiLXyKD9X/d0dApY70uu9NS8ZCIe4nwpb5O0WW8PwXNBd5SQIKmcN69Mt2RWyx7Y4TlXJI6UJqCzV/0dJnp7J/+gn2EX2cBmrTTrK3ADTaapfWkQUzlONbm7HRHLBjcpMef0QtpiwgXJNMDkifaEaFtHG99vrwdWzJHuampf5iB21gOhq6vZvaECmGSPToO22YIYO9BXj5tEJh0ZYVpw6IISo5DVgS/bTTugd08bh6F7PdTHT/RO79RdOQ37YARYMX0Z4T5TrS2c3S9KokjcRhO3ORLtNGsBsF+fTrz1GGlUYgnFidkMlEXn1r5OSocgRz1L7PUSbjWo9O8VM/iFnRlGJRIkO0K361ABGFhcEAFt+aJsjmR2Sp2tlhMqAoMMF9GM9g/XubWuP2FvirZswXPvoPMDtTxy/KBXStQ5l3++jnwF4XEJ0eMls43Acx5xlvtKLuNcXBvjwEM6SGhcRlVa4RmqMoCnsN07rZXv/0KrNeDbrzpyRXzF1HX5XWsC6nf9NFXONkFJq+SR0cNGno58rQtdFT+3rgyWVB7DrNOMdoXTQV0Bd6aIgJ46ZWqKz2IjUcH2s7UmP8Y3mV/D6VkqXhJI6bJuZtf7m0X8K3vdCzwDt4h0Un/Mi2pIQUyYWULfSfRqDvsSs2uam097pPTXthNcY5zGP/6ZhSlQhV9Y2n329NMTcuWHkZE8aWM4hnJn6ZepOFcP71yI1PzX/f3dhvKnqyLUt1SRVF8AdtATQlPe+3Vhxj/Wh+yX8m9moL5SCt/qgYvn8cyE2dqo2WL1Vn0vLr/3fNpZlq/64ELWBcYfYvjX77fvJUqbqxiDwgDFxxVBIa7rXB7xQHNhcNwa7wrl7kugOtTh9kmVe7T2wfr8iQ+lUZGlfhjo0atjyedAZVH3GMtacj/HRLIOJBsvQDYa1Rrjf88jGtdf8ftw2mAzsiY5p7lovP7FPbKV6T9xDMKpM68uZjysp8o7uZj6T9KaqdVIcKDbxAIjkhA766nfYLagNJx4xxCU4h5y3v9ZP48+xj0fryW2XvEog4iV0MBQzIyAqJEjO5By8FUfUhpUVrJue/tIN6W+4MXQciTQql+xWSm84YqZuF1rKh2XCkXwqK7eCkomq2s3di9wOJy0sacaE67kAeIUES00PGTtnv2nK1YOeeTW2ZhRX3Dw1flgDXn2Wl1elXX4bBl4zg3djXgOJfbNXnI/2TD9uk47ZUrWnC+OGFeWr7sdYJoDOR6gdUvgdMWS6c2KebOTr2c7huC8Iy3MOlcX750AkxzEIrplKFyQEgw9XAKiK5XVSF2RUbe//yZ9COwmfLdJSnJ1IySSKP3g9hkYXhcR8GuCBpiPWjt2fNxUeW7oZ4DdPSNzr77+d/HJ4dwCT54LtIv8iLB9O88pSgXosbFilTneO4jx0Vi9F+7Nz+xc29Co8aFYypWzTrDJzyhPjHpI3SFzAv/zF8jUP77cVwML9R2ZAM68IYNwva8FearoKjWtwpyfuTN8eK86uG2tA7y+ZeGO6qaBPOciVUBs3MKMoBMQhiDgraZU83KNO38kqGNTkCUPQZ10UFIkgQGpv0evwQ4Y24YLPM2gtOGtJLI/Jmg3SWdtaSQ7TNPa3LQ5WCz+rHFp0RlHAMHheIYE0v7+YfnYeFAeE3Vl40mN8qQnMd7tLEnrn/olSmrfPlVIl9bFEivctYXoVppiSCv9t6iTsJ9wnQuLyJHg52JVjvLGt+h6S5P51204OgLt+JH/neRLTzhaovuGwBPPvTlSOY1npl1iYbwVdv9n4M4G/2vfBrdny8T8dWs9cH2EUSQcuyM3hAGYMah+gCtWA6yaxRI4jp4Qtnoz/n4XSw+N54fW6gXMO24tAtKvoxsId1NAKYP4uiNDd3zdE0APQKDz38YmCH/vgjF3SwPe7i25gdg77utDjlm7AlNqKvGs8VH/fPH7kTCAeuAFS7PII+oQ0NpIseKs9Lc7EZzDXZYWOi/CC9gVidXzIt7OlZBvvonxaEQ8OQ0WX+zZLlQ0xYBd4Okb1KGLKHcWQRD5+hm9FPT3WWsn0NFL5goTpFdm8PL22nqIqYNQz3v1l0XroavSuK8B92yqqd8ye8dXIyVFw7Il87etWNVEe98tJLXMwrAmQ9JcJmD18wZCEqca25/1tawCsRNkma+B5GE0yn1xkMRF0Tt1GMZnmY9Mupt7k5jojhci+8+jUIYrEEz606RNqhwf5ZXgS2JJzuwMH2rwyiES6mxMNacDJijb38ZH8ISD7e2zfiOVJal6fKDcPY0SNdVqh2wDVA4EnD9hUsIyIaku+UZXGENbXNSqx2w4fPdX7Fi/mtWdaNvTZyge7au48X1GgdwhLRN7ik/NiDTV2GUgV7QD0AT9FOetPu0nRUjwLkkRwSsSP5qz4o4pH1ATXAGvKrr4HKVc1wAaZA+S0aqbDA+iVjl2POewyV9v+6cQXoN/SyDL65YRRe3QbuMo2LgEypaP6NU0FmHIUKrMnJG9gPgMGSAQwbt/zG/1mIxX2SwPW82fcP/43VbB0kP5xwuGAiM+9J+fux41kP1ZWYcT1R6+/YxCdtu7RF5depjARnMvzsWgDv+gzmDa9ts6WAkCYxCKfhY39Tq4JTgq60gK2pWAYRE2MHazkbrJhlpMNvC5KBANVfJCf5GzK9oq9nDyR+eqot7MNz7wFe2l0CCsJcUxpcJ/nPxl87olqmKqB4DwhWoH1ucQ8tCy0aEqxz5sakFqyhZf0UCP1g0vzQYByH72Mh8+6VcbswecvOrVR39vWfq87gucMTMSDlT2IZJPniiXgL72uayy4PdyqRMI8jT4v3Rbhw346Dot9solJ9/9ij/g3pM4xSiHYgn0yyALqlmZK+igmhAi+IkMkhO4nuPpN2xVd5I+uqhlHk4K1fJUeUUpcC9UtGT14T7fFYJPWOdjX03ocdxL4uVnasgGO/HRfo/cN7WSG0c99uAcvHOpLeuFK5wHU+OAnu4SFns+PrEvE7PBWVQiNPTDCznfeBVidOvNLw9XeIPUxRwdwEAk+VkBNmqPvuMS9eQ1A8bnMWrhd3SLxOh0GEEaaVQbJb1dYNotVFp98djDslnfs2itCFsyxrmUdSLP7/SD0glvU9Tjzj16L89R6WFtoJcXyNbX3uMb4tE/ge54H5jV80Tuf8RnS+rr0mq044SXIcomyGjvc5xao4LyVOCYCyHxphu/9FyW030wygkhs9bClmJRtK4IcU3qk6RNWwsJ7xU9fcmsMxdEkvk4/orX+oEF+qdQvU4JbR1RyxgLOINSzm6tWD/rHeeH53PrKL2L/EfjP0y7M8F90JkS+msDcDmJ6f1CD+1Y2eH6PtNfS878MtNRrmjABqGSyGgh+kSps6tNUqT4Jw4EdenBPUalqcz+sTxC6aIUg04Tld7zcKgx4MoD6L9AJfxiR14xgsv8njP7cTNqh8o3gQ8XMOT1+rnwib0EN+hdUu3/SoELGDNIIkCaWoFqnwpASLzyJn+eMfuxPdnj/uQjnfFuSzNa0K5kP1QRECrSMbvZStfXPN+utDnMV9axuI2IL0WcSJVx7wJi6fVi5c/2yFqb3ljftzYKc/I6TUrl1s/WkW80FiiRnz0IizHEXbTMJF4gN14rj3JsyLo+UMma7awG0COSP9YXBSNHFWSgQqGWlrTQo6b7iRKF1SwmR3DCGvDGut/2V1HJepHZkJ4SJxNa9Yz3RU7xcjG8o4vKZnSJi1iYVZdM4SEowuHFRefbs1shFAt5MYZJsGMzh4XuavbNjjxu1cuYYAxsvtir9OKq9sBC8m4Rn5RUnCwrWHM1H1NpeOY6Uv4iRV6qFoYJClYNjqQZ8HemeEq+kcfzJwyRcQ6nTNPShw9A1v3tHkwEwIBRxxZHB1B+/oJaOwhSvm7BLUgpYNINj0qRCJzMXRPUTjm2zY/yaFrj0hfQFu4CpvPP5RCih0S8jTazelHA7+rm0PNXgrRipgslHuq0aGmJzsBMmAmaqCwDbKk/+SrGyEXnxV/kCDeAJfwa8kF7bYru91hK4xlF6Lo6dTnafKctDQpDATkGjvFXhvZv4S0HQWCbE88pfrRQV/0dYtl/yr9QYY3cCiWjniTdAtzmXC/wsMljIIe+LaGjqJh2ukN6HTKqemNktDbVKl03teiaS6QeRfI9nhl8EWU2kpyEGQUmeOuVUim9tHRDJ1WwLgximsb81c9BfhUqvtyHMa8uH+AYkQ40nu9RG5KWhBMGE/nMY5o7M/L4sq8Te2FE1/w5l+G77W299/2ZVAeEcfpIRrNbKJgooiyFCYkwmCv2y2V4MSfQMZZg/K0P7TMiXtQBhidd4Pjw+eSrctsNMn+8qt1c+5ocrbFfX95N1VnKx+2Lo/aIWqramxVMVEEkQfLcTet9lL9f1H2vz1Pi5utbzvlTaj46i0lcj4Z5sA2h5sxSv78bTKMbWuQXnN7DMHh6f4OjAFI7UXAbkFn0j+mHXjSuWAEAAa4jklTCd61+WVCwFzMTfmvJ7HICtJXW/XaCK7J4Hv0peCN6NhhbehfjAO55ivWdU40KoP10tsXnfdBi0tnn47lIXVlW9oXTfc1LY366RT1VlPQx4e833RJJtF3YkMdvODiyVomUTgsVkOQumNEYvd8AZaqo82dSpqeGxQdn2Rimw50JywJDAiSzCoybIUgeA2SjGoC9LMaiJ1fhrc3sHm5xyjRW1+DbvL0KyiQMESuYjAq+8DVnhhV/+Jpc4LVwIx76YXu2AuGrfQMpFgvUBDL2/WIgkbE3AzIqjLvDc00E33S71bLS6NTg/zIs3PM037ZCy5h8dn/3/vhUKnqk0ni1/phyXNHlAxEDseAJUx43BIhPXCiD4Ic7GGEiVXU/f9edQJSFnnjnRK+ec0absupTh3qrKO9x9zCTHwqDni9bXB5kagSsguBgEOfB7fFUN/WqFcElSCeoIKRGRk5xfuMBTdCgSAosCUqMjzLOs4h3jze/LD1HkDh5n6q925AiFEMDf5GFLVmw1P724cGCAEZRveXOZRFgKoiKOnOWcciFb/v+YaaDIHy3GuGwNf2Dngp4zAeB6OKMwkdyp7XoLcI3sXghRHcFJhBzA5sBz3kOr36gBOmOuB6xtmyvzf141D3iLAP2RStvIIkt51iH1agDphwwQaf8P0/VWt7uYOOb/P5cRe0r9+KkEPLo5Oqyqq3UURha8vX0weLe0vq8e/MPexTM4F/buVhlfF9HxnRONaqkp61u6P6zF7vHsNv0GkQI4J2cL926kQtKPlY8Bu0Y0xsYukAk+SUFnnidfF3PJo08FHkrlN4cCtOS7qPiBUNs247SsurWIfbBVvLo42uIRd+6tBi3tVIQHoPW/ox1H1IM+SRMI/G+fUihBxo6R7aUDt9bWJYVNNhKkw9TRLoyoXBF3Hd4nwOrp4+Oy7IfDfCUTyddiT+v2172B2/DJxn/DlTHol79wZsFpLJ/JepYNotPOQAFcgfbg8KNJm+lch3otnt/eD5g49z30qVsMLpkplZ7LGbzY5HbcFVaZijYnik8rCZcuqeGutJiV7EYN4b/Vez1cgi4+K8AfFyUelonHn7DbD2ntIGvpH/h8a19Hxz0NJqin1ckp4Y/w2cstUUF/X5tS0Rxd66cOsPaF8BzSg38GY5y6/G8cf8kAOR6WgmRjtquLL9wGYmKLNDcSqJlHYIUEZPQD+lQ+LIxx2tC8XAFx5eJqDNgXyyZXNOzn7WvzKAOZZ2hpPYlFlnuaEot3Dk1hLjxoVMwKSkMDCox8OWCn8uLd7c4PlV9YRoONl2ppHbGSOgcPSAIHYlRMWaFfbD9gIZXdrTKUv/cy/48BXKLqbsuC2uDuSm7w6Ree/9QuitpVJ3ZYb0kBQRi0tZuu2kd1kEydaJdinr9a/mcbpS6qNgFc8XCwBdiwQQDisoP4pEcviZyTcCEIG0i+lWkOe1UTkxOq+QgWd/PDjDpsJbs3WdAgM4J/fBsjt9wZWLucN1lLcKKdJgY88a2AVgY49TCvxqCEZeowQFJSu1yX5eQUFpxUHF4rXl2o339gVnm7XFSHk3Dg1qFzp+R2wC+FcUQVRvoRcBTybxleWXayMcwqCAbOLtDQKegINuwQLYThPLeQ82ibK/2LA+ZPY4p1yEplRYHTqetxYTcPB2KwnrBk3alo5p708niyhQCcCck3uDdhfMpFBtyw0FBfu6c/hw5sEPSjlLMYyDEqih5SKZVRM3ENfY746oGqGkYr/d2Ag6d6CJuL48bEzR+8L/7rS7J7pTXtrLLULpl4ku7t79uz/maS1FAsPWCf/gVqZHJ/18DSnCOtUo2HnXUfIHR6WAursWozfZsqM2IiZ3eDxnfVIByuXE/iUJc4IbH7PHienuGFlI7kQNGXWa5FvWQZu0g6fhEa3l00pdM3AZQ461MhUsHcFadlE+drvPLNjsv0H5rqllz7HfAhyfAxv1W/KK8pBsPpxu+jyidXNWF0dsNM6Suvse3VvjEHuJ8HRzAF5/q/paNPBgOxkEBoMQeJ3/KVzqQRBIH84A33pR5xcgiBjaAAsbrD5q6nLWRNkLX+EQe/Xs/O5gwWY1BUsZy8wBjyR+L7MwVvTHEV8bFktBctmOuCdtz1YrjwXxb9wVjogvnJLDGNjnaKWggUj9XpEkrLnCzz06Q/OPHxNMM3dTk5DvDe0f1hMCYz+ZwrXalwytno8aD+reI605joCdptjUAG+5P9+ZfPSpF9fLyV1Cxy/mW2+BeAw0wPlAi6u7p6Gv2+S+W2lTDtKi4A8ipQiaFAa3NPJq8RmTpPXybjVYpsbxXUKUV6ukdu+wSX9ivzGKUA8abXd+xpcl07t4GO0f6Q7rnDPaC9dNS5w74iot8un1czMnAyGqGd9Uw9Wt0zp8hGIprajT1RQ7zbLMM/AMM/OMyaBBB7NfAmoZ4dIVlfPNpdfd62ZIryH4JFj3MApfRY3gJinCgN9TE2P973iq714sNF+bgghWE/jphsVi1fhhJsEjPkGB0UD3uUHrJPx8BuxxNqUNBugjPru4fTwkczm+ymTTN3FKAdIw5bLaeCmLwkUkoUZ3JnBMeb1rHPuxITAA/W07H37CZHOivp+T+ny+bdskE7qhBSu2gYrnx3rotD7GLQX41uFhdRbBL3qNcbdHf8RqY7k7qAnbNJsqXHF1Uje/kK6aRWCU6jfVyJL3Fuz7b7ZXYY1b7xBxdc4tTDJh2vrUqf6l2phNb90L3si2qPi90e3Q4BN57UU0hMN/TwZv0QE2Gmo7sUXB17bsLnTDpcNQN08ExQD7INuEw4DMfTWKTOvG5oDr7Ddhir4Xzb+QnZSvJPy97OKzUNH64JOjzU46KwSLz4LzqkQN1lwTmcEVyfC0P07up3TnSl8azHZIXRFaFv/RsbdEsOsGfggYn9YbhX1x9m4tlaxm+WtHJpRmWfF+tO6ZO5DFmOfus2B+22YMACOkUIQAAdrPmb+OYcBm4NuJmWrvSFF9ziU8iq0aw/10yDYjQQPVX/qdP2Ciskh8BlQ75xWOcadAkqehnQJiwVlAZtmLJmo7gDHmZNYlgtx8Wh1J9x4EwmQUltwTA099pCYZzCpHKoTP8Bgh8BzJcb/IEZg5w9MokXaJNIM8lL2vassntW5LzVmAwa+AZmuy7RXNGIyna5JJwYCir+9K4yxiTV5ABpcVj0+vTR2839Mo95gJlBade4873erVq4mmiqQdsS3l0u+nmpLN/QiNMsQ2dE/CPDf/U4jDMhqiLBrtpU+wgsYPTlEUdVefH1Csyx31X0IHAZKvyb1lT++U031dKs28QBuII3S6XPtGAsa7J1jVCNfpyBKdqQWvXdNhur8P274TjOSrXFOdhbJFp3B/EfE+U/0xStNRsHkmq8RK9wafkQvYMoPaVbVlfzSxy8rVLNiYWcMC4w67ZXNC35oSznpaZ1K/Inxb5lOWeRsY8J2+fTLgomUrF03zdtMH/Qk9DZI23pdVkbf7mM/Yhy1A5kdt6i/shh1Dt/s2hC5tf1RwMUkSTSJfO+EnJpogEkaAXZ4hzLk+ZkiDdMINtPEHS012Qq3cqwjxyuF6xaPB+ZGqCb9befZDopaul/VwzO6YPW+gVJlJdWduQlrEgOW58oRi0bUg5GPhvORLBYtlyE9WuGRZGyiaZVIPYsSYk/TobIGTTBA8ev0LA03MaVrdWslVsVXU/lePaClqvyqLFSSYLiQjojBHldQXMzsAIZxys6hsp2eAbaf7TE83BU6gbzBo8hz5QGTWoGGerzQ5yOKegM68xSq9UR0Wn5iHKFl7YD6gk5yKco0uTERNRi6gNXlu9DkvrZaRr2SThh0eCsSZ0T+fc0V2VE+Aqac3sbl1DUa7XYTMHrj/k2244g9T++ixW8MrNsst7peC5cmpeIMhWUtherABEFBi7nbVQE32/Nk9uVTkIN7AB9k91xo/kvYJ97wqiOBDrYg5h/HC+AuFni4CKkTQHihzaKI8b+dTGeDNeLFvVy7HNSwmMOs79wv2LxvYd3DxKzKfaZxr6c0ZVjzOlLqGxzHQbafYZ9sL9V+B5gB6lXFv5hJdH42ELtvMznoPwpmSyevr1ndOzhqSYpuigrrEZiUSzYiyvZRHM9fWNqCZybO85kqnO4tAe2qQiukZx2ppUcdnGp6xEmhqm3eGm43ist6e2o2fpHUB2xvBYBmR0PyV5zx3gLJAAUFcNi2dkc4mhnZPbcOfAIAM75+39KkwjiguqJ41SYTIj1eId8xy3/EI77OuiUTlwhgrgYnNEM9YaIr4WtjbnqEoqHUI7M8UiByMwq32FsfYVPv5vMBUd6rsEh9FQoia58CRZJhC0UKCz/tPwDq4SOWwypZ7GRfOVwu97lnYO4zIIAaCoCLEQLI/M8jkXkCekqHKgG7i3BS0FeMeVdLIjtcKb3D0IAsZdnIqA3bFgPuErvrwkaIxG1f/LVY+6w1cjjZHb4I9/wnS5RG8O8fnpeQervidWwiLK/p2cZkCWvQ1d2JKMgAglJYVgZn2brO045f8B8P5HVSE+iMzhgKq63LCchndMJBw14/S5wybA8SJJmqxgRE/zWK6esZ7I42AlGvOo2h4EpQyb6mSot+pVnL4b98tuihL4tVSveEG/sNwck70BqpQBgiXxtGkMjaxQb+dx6N07GGaGWwYdg2tvMBbGQ97iQYQyNr8VfFvA1En2L2Tlc7kAfimtjOzT3yhKXABRyb+z/BsMaMnIr3Kjg9AVaTt7xf9z3m+v57soneHbQJ5GAy/h/XXCPWoNlypI15EmVq10Ko4FsmJefyw2Mo3j2wtJHeYLALsVQfpKL819qDGvnsYK3oOZN/PXqYh87sz4TXDxnzmXYwUOFsuGnEj4FXKbKnZjuQCjrg0q74Z7/tnKQnoD0AEc2V04hghgkj1JohlKN0Yblgru8Ck8QVdUKSYesvgAwxzMHzjoiQERUOfN/klV2jVXO9d+wykYyzOvlc27DkCQn6icuj63K9e7/bVdo6LQwZRTh80RcABG9jwxvomg5tFHGQ+wyAK4dlJiUhUGGNjLmTQ/pRQXFSm3NAJDkbS5JqHfkk174mPOAQm/q37P+GF0ycQRdMc8fde7Z74kZVpCTebxGAtV16yX3L7XzlmeN1GBjaUBgbsBSt2LggfZe0K0kudsW5pkvlYWHMKY+cYBOy0JRJHMe8IDMNdx8Y7tFrQXzWIpbijuBnX1MDHzphWXmlcZqikJ/zvUHFwGzylSWMskjkTWy89Ayiv/irk6HjM6QPq/h4iuQ1aG+TXYFmadx6DKbYk0seWrcLQaGxKJ8W/UAIsQ5hL+i+Si7pfJTogdYQV+jWMN5cYx0iC9gt58OZWzkrSjpwKRexEbFo6OSk+LA0Jklh2SU98PxTDFHV/wASs3wzWrkg/xMU/GqsCAqnW+Ayj6L6muwok4y+72QA5kSlGNVfrHj5E4jh+wjXGxhDf8gc+X1P7EWcsqZa0kLBYV/mZhZz6aV+KU2dn83IrHmt5Dfrnm5RXjAFFajnJabLNTbV8+V/ON38QFLbKD9CCJatndT5AAD8gOS+PiR2ri2F3EmLejaUDXoHt2T6fzcZrwSPwuK9kPaQeKZKb/mi4X+8qjYJ02mI32wlSVlzNzprEsCxAAKbdu6ySlJ7nNf3s7JNZAIIGGZ+SNJfeVVurOkxU5TmjkEaRPouPsigQo0lB4HyfwbI81JH9EfMUbwSRhjNlJpAGwpW2cqIRXDVB6PMvS5PWyu3VLDnFZh5x3iWrGk1vcVxRnqnqR2KMUMTmZRNaGATxD6WmQHXYuv8xRKPmIBFf1abuQUGespOI7Afx1ehI/SVhIyIDeEJyTMTtqX+B5q/EI2NPqiQc3Ud+FGXk54Kg6D7dHVdXHMU5nRC8sTGCwXmjadW8aMpoPj4qPs/buHDr+fMVXBcjCTVCwZOBK6PncnGlHzWKDE9COYdm/XpduZ1qr92o8+tE7XI52C54vZyfy99+aOSbjC+5L0kFcH7+4TH4LbeZzj9IiMTD82tx9O9aIPnWZR7Wwk59Bgcg04vxGW9/Lt/i5WHg8R4bVrPKCm5UMZ6FcpGozOczglCf2UOf521JOxfcxJ4O0/Of12fcKGGeO1XvIivQ+qlBEdiYflMuJ4C3Ex4gDd/w9lRdxUHt2HxQtleEHdiGn62/emvo0c84HvZQxC61Q5O2urMII2z/l1s5cf8IumR/WC7bbW/vOojfq6i+7zhiSEu51ES/KkWFckvSkPmSFSW2s3SI2fdYKjCUgjHVNZ/DZfWlgLC1/uPOkpuiMSSiaOsWAJjmkHnA8LDyfj+J4X3HDj7FCynTFYVgnqI6Xu5Kpm6v2YDVHhzVyJC/iKg7oGoKMtt6/7gIUcpr5219iigH6bPoFZFq6MFv/0AElkqWxfvD/7SjWBgFmU1NwYpTRei09I5DmF8ZC/I7cjLkc9eF+JXh0jVG3LZhpsU8E/cvLlgWbBOBK9n78Tlxsw4Y5BXFQ8ket32tFHcqn6xM7aN/MJ4z8MDCgnaCbabQ7A7LXez0zHqo7NfHnT56CAH7bwRpUI+RUG/r5akXmdAl9XO1j89mt+WNjSnrmVHtLNDFw9S41a2CFbjksooOTZiykzgjPPnIF+n7JVeyYh7wGQHaWiksv9V8FpdDnxJFIA6/KQGIk/SljLl5H5eeZ2Ihyv1R/zHNPeu+zZa9f/p4H6J1nUqVE5hxV3XyioBPZXcJkruPajGA/BDy5rExQJjQZS9L/nA2nffNc70LVMCQ0XCHligEgCGuAscsqEmFlt8WzD9BQCUTOZFf89t1cTysK3VyBjXO/1x8MJHnSbmtYMdpGG5O7IjuCGPuzrOMZNeDCWcTEuFjbx5EMIpx37tY179MYDpmT6bf9B9XAveSvRHNsm9+7izDg6Qdqy6DM47PB0/6XTlsA7zXzY8B6rCPoWpIRbqV9P0ioFABTCb8KgZ2lg6MxCLfiqARn/Hqb7+4rmfA7TRLO5ci+oA5LXCAJVoahliuvBsUUM38No0F+jnnTuTQH0ZBJt15qC9faWPUiCwvEXziIiHsmwaNIK21hF53XtYacQOBtycAUSwpAhM1zZ2641mUxK3At1r/eLLbn07LrM3ZhDu/MLWOCLVzvHeh93EgCs52LdM2SMhwoPJhDKP3KpIgq7Gzr8f4O+ldev7cVHpH45H5remaDPBFWiFNqkhBT53+PlnaG5JwPxzr/rs83sE4u6bH1PDZe9O55Z0VPkePKk7WS0epqL76IpSw1n01v3aLYNQBTYPBCAjuG8Spu5bhbQS9zgo8r5/PZyVIv9DFSYkAr4jB4ZgVVXqH/NzX6cvlA4RsvFz0vjWzlM+jDmMrDxZKx+d+LyWGYnbpYFjzK54y11VR4b+8uOcR4GMEQRQwM8E0TsjzT0jiDpK5a+VEJOUEAzrBAxKTsaG/vM5QEKZRATknOb3A2L5oFpqRtiCpddKogry6ERqm4aqwcQDGn0jJCNT0wWIjItuLnl74dmCd2U6merMI7FoMdpLF8wWK/v5VoeGlkmIR7HcHYim1mNwukzARNH/tSXJrTYbMrkxMQ+VODpL+7zc1PSwAm770NxaH0AtWN/3eks85gUzX3J7X+4eF7e0kcNgxh+D3rJ5UmGSZDJaD6utRe35UEOPf4JMg7db+ewf9DdXdJv6ubt2XwTWUrJ/W0sVRdxybd/hpWPeYlPTnqfghZdMQby7v5WqmvYfQxcjLBHYuYfcwLa3NrUWOSHmx0PenqQgJb/wLKPqA3Fc3SkeOxKXqsJI9h0n3hhcDdRYH0cm1PzLXn0fgHVjaLoIsAglqWVaWEO1kevna+5X+tqb33MT6zkQvrGHEwGcEgeVUDBwLVjtSdlFXySWSoeuQHe4KntngZ0raFhf7JBW5a145pmOHLHkl6kdLataZJrLBR19sQE3bge4TyK6NFxdei/QFLl6jwudtXxhEmLQxmvuWDRnkwiG/Z3sK3iq2JiGLNY9AKyPIsyghc+k80bpMQNKLA6OscOh7uQ5Lc5nJGuA31ZA3PaprPfhsIwlCrdiUmzPljSbsgGQB0TE7f1FvBdlb83Tvwzuvq1jKzyIf3DGdvzinmrXY2RRT7PVioiXvgCbi7lYD7UvB1EYDQX9nxcg/8aVl536IFcmmpup3zAkUTYl8khlMhfHa+hsEZU+Zki3lZXvq9qhJJBtJWXu0j5WZf340G0Ds82mqlC1RZNoVKn+N4i2w1ESsRZ3KX12Inn3m/ctrHzzb3PYoMKuRAwj9g/JpOUC9SYiBBqXJCWiHw6LC1g6AG3QBW6CFFsZfFxptTb9/h7O3lbFjn0pOv8dplvrIL7X/IGGrD9kp5IDhRCL4URkia4uyfKU2ROLz14V+kQmclCHqF094gYrr1xgOAPe1zncp1LmdpWyoszq2wv10EylaOuOsMH1JEtYyDZFTeIInK5tW6a+xdzcM8UK4jTPXif0tTaq2mHlnABWkeJdEzmpexnmGxghdV8R8b7I6plOdnN69JrQ78f+d3ios9fdmsqzj0KGwbk7tT0vlfo5+F42vmU6pM3zsajTBwVGtI+cgGThP5/WNiYH0g3DyUNpJmY9i0XFpSn+ka4EaWiKJI2Es+PXUwXlZDUDNhpfkCZcuc/pk6WcPiicBaaFV2bQP6wrUvAsdI/9hA+YFLDrXxN3InvMq/6zicImkpZpwMUfX6d6yyl0rwjSGAOq0OjDp3u8Y1x9GVxcXM71lEab5QHqOSKLyD3DrkvQhRScbonF1HxnBKETs7p6RXY4NUFFrgN2NDJhfx7W34zXZhCtAo6IhhjvoyZktk+Vzadgn4oC4Bt68Z6O4De/LrZGWDJk+CQs4QqxXsvDIKwK07fhdmg3wkzd12FYio4kcEQZJwYHXrP0+jPkmLd7v/gt/96ClqeHlKjWrWnLdgVLIDvrYN26s65YMOPv860aZ/uftAI7UVLxo8cq9LvIXSl058utlam5gEHESV1uvI4nbBIsDbLPY9migYIa+Aml/YBr2Lr1h3fb54wOH+boBQXouP1ZYg+v7RbW/2xAK8VEB3Tx8fD7FxkFvOsAf9MFtxGl3lyDoQIJiiZXssvkFBINGmlDovfVmJyr3wyfxULCRLzyiJoglhAbbtGEBcKhgWsmPNz6ySSWuus4t9DkkeWH8Ssbd647lKzyRlxIYPpeitNKKp02eDDkoJNPY9q6pmfQ6HO+Eb/+b3W3yI04iIc6i12Vfrt+f3JjFFhZzffo056ews0BdxkYejtgI9TjLmRPI+NAdHb1BXIdHSBiTZNj4ivsxnPYstgWlXuuNl2FifHKixgXjzGWcAxAWJ3DC2TgLb5WZPmVPaqjpAyMmZ9jVlO/s9ESr/WX/YYLOwb5iyf2gIQA4vByNo+5BKDeBzGKzZipUIf0B2q5uffmzFIJ9lwkScNUa44IchojOWYQ3L/xr0bOQrUmYOmVqB8dQQ59Tr8f891SFhotMfb7Vwa3SC2XDksF768rO9vXYXrq/ORi3NIhQjfvkc4yRN5IMlPdbcqoEly4ZqRYLH1wkHrW6rcE/kRQJgx1G/5/PzT+V0bKW+wvrszHG3N3xIC0tlPv8g4BKavqEMDGDmqfQPWGp9CoL42kRvqRObRxj0aIaifJyPAcPCbZG1hj6FhYupNlfv2C98X/z6BKIfBonL4lvCz4Jy6UZFq5K4HCaog8P0OCbi7e9RRrqGirbcY8yJ71VEgiQdUafARqxM/ep5qWpMbJKHRK5HiAo8JBEZC+RyiWtiDKZasyQwSNWMT/LomNc7WtvKLrRGB1+wo+jE4Rcuh7sPHamYjnlk5RhgGBiUZWJhgj4MUQM3TA+ZqMBxV/dQfhbt48gtHMIo5SFohrct+/1llDE+pyUFBLycmLJ+IesRb3kYStJAKvVPSKwVaWEkwgWX84WDzzcoYZyeGmt2BOB6CsuVLZmTazGKX5i6G9XG71vzHlY/rbgiernrVUVGqJM2a4k/8sWrE4SMMM8/apPk+I3kSka6AYs+34i599rDIsOQXMk8VWuLzDpXoryAWqQYZVDSSPUVjbXVGMHFfRvypHwaH27Q12qI9wlawBE5ZhZUgJM0iK4gvbvqhgF2YxEE6p1OFNKslBRfnPUbAGRJqFj68nC6FHZdcrHrhd6FFK6I7OD922zJmlMaWMdAAAA");background-size:200% 100%}
+.avatars {grid-template-columns:repeat(4,1fr);gap:18px 12px}
+.avatars .avatar {width:clamp(48px,15vw,88px)}
+.draw {color:#087183}
+.trap {color:#914076}
+.table-picker {padding-bottom:14px}
+.lobby .table-picker {padding:14px 0 12px;border-bottom:1px solid var(--line)}
+.table-picker>div {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.table-picker .choices {flex:1;max-width:258px;gap:6px}
+.table-picker small {display:block;margin-top:7px;color:var(--muted);font-size:13px}
+.table-picker button:not(.on):hover {background:var(--tint)}
+.range-choices button {white-space:nowrap}
+@media (max-width:760px) {
+  .cash .bar .meta span:nth-child(3),.cash .bar .meta b:nth-child(2) {display:inline}
+  .cash .bar .meta #counter {display:none}
+}
+@media (max-width:560px) {
+  .table-picker {font-size:14px}
+  .table-picker small {font-size:12px}
+  .table-picker .choices {max-width:215px}
+  .range-choices {gap:4px}
+  .range-choices button {font-size:clamp(11px,3vw,14px);padding-inline:3px}
+  .wide .range-choices + .table-title {margin-top:12px}
+  .cash .bar .meta {font-size:11px;gap:4px}
+  .record-info small {font-size:12px;white-space:nowrap}
+}
+@media (max-width:374px) {
+  .cash .bar .meta b:nth-child(2),.cash .bar .meta span:first-child {display:none}
+  .record-info small {font-size:11px}
+}
+
+/* Seven and eight players share the same side seats. Keep the button
+   on its seat and show the hole cards in place of the portrait at showdown. */
+.expanded .stage .world {--seat:clamp(29px,min(5.2cqw,9cqh),54px);--card:min(7.3cqw,11.8cqh)}
+.expanded .world .seat {
+  --seat:clamp(29px,min(5.2cqw,9cqh),54px);
+  width:max(calc(var(--seat) * 2.92),calc(var(--seat) * 1.4 + 77px));
+  left:var(--px);top:var(--py);gap:calc(var(--seat) * .16);
+  min-height:40px;justify-content:flex-start
+}
+.expanded .world .hero {width:max(124px,calc(var(--seat) * 3.45))}
+.expanded .seat-copy {font-size:clamp(12px,calc(var(--seat)*.28),15px)}
+.expanded .seat-style {font-size:clamp(11px,calc(var(--seat)*.245),13px)}
+.expanded .world .dealer {
+  top:0;left:calc(100% - clamp(9px,1.35cqw,13px));width:clamp(18px,2.7cqw,26px);font-size:clamp(10px,1.5cqw,15px);
+  z-index:3
+}
+.expanded .world .stake {left:var(--sx);top:var(--sy)}
+.expanded .world .p0 .hole {top:73.5%}
+.expanded .world .hole.reveal {
+  position:static;transform:none;flex:none;font-size:calc(var(--seat) * .7);margin:0 2px
+}
+.expanded .exposed .seat-style {display:none}
+.expanded .world .exposed {border-radius:10px}
+.expanded .exposed .card {box-shadow:inset 0 0 0 1px #13201a29,0 1px 2px #13201a22}
+.expanded .backs {transform:translate(117%,-50%)}
+.expanded .backs.left-in {transform:translate(-217%,-50%)}
+@container (max-width:800px) {
+  .expanded .world .backs {display:none}
+}
+@container (max-width:650px) {
+  .expanded .world .stake .chipset {display:none}
+  .expanded .world button.seat .seat-copy b {gap:3px;letter-spacing:-.25px}
+}
+@media (min-width:561px) and (max-width:760px) {
+  .expanded .stage {height:max(350px,62vw)}
+}
+@media (max-width:560px) {
+  .expanded .stage {height:clamp(345px,106vw,492px)}
+  .expanded .stage .world {--card:min(9.8cqw,10cqh)}
+  .expanded .rail {inset:8% 3% 10%;border-radius:45% / 39%}
+  .expanded .rail::before,.expanded .rail::after,.expanded .felt,.expanded .felt::before {border-radius:inherit}
+  .expanded .bet-ring {border-radius:46% / 40%}
+  .arena.expanded .world .seat {
+    --seat:clamp(24px,7cqw,36px);min-width:0;width:clamp(96px,31cqw,138px);
+    left:var(--mx);top:var(--my);min-height:38px;gap:4px;padding:3px;border-radius:30px
+  }
+  .arena.expanded .world .seat.hero {--seat:clamp(28px,8cqw,41px);width:clamp(104px,33cqw,142px);min-height:40px}
+  .arena.expanded .world .seat-copy b {font-size:clamp(10px,2.9cqw,13px);gap:3px}
+  .arena.expanded .seat-style {font-size:clamp(10px,2.7cqw,12px)}
+  .arena.expanded .seat .stack {font-size:clamp(10px,2.9cqw,13px)}
+  .arena.expanded .world .dealer {left:calc(100% - 8px);top:3px;width:17px;font-size:10px}
+  .arena.expanded .world .exposed {border-radius:9px}
+  .expanded .world .hole.reveal {font-size:clamp(19px,5.4cqw,26px)}
+  .expanded .world .p0 .hole {top:74%;font-size:calc(var(--card) * 1.2)}
+  .expanded .world .stake {left:var(--mbx);top:var(--mby);font-size:clamp(10px,3cqw,13px)}
+  .expanded .world .community {top:51.5%;gap:3px}
+  .expanded .world .pot {top:36%;font-size:clamp(13px,3.6cqw,17px);gap:4px}
+  .expanded .pot .chipset {width:1.6em}
+}
+@media (max-width:374px) {
+  .expanded .pot .chipset {display:none}
+  .expanded .world .stake {font-size:10px}
+}
+@media (max-width:359px) {
+  .arena.expanded .world button.seat {--seat:22px;gap:2px;padding-inline:2px}
+  .arena.expanded .world button.seat .seat-copy b {gap:2px;letter-spacing:-.35px}
+}
+
+</style>
 <link rel="apple-touch-icon" href="./icon-180.png">
 <link rel="manifest" href="./manifest.webmanifest">
 </head>
@@ -867,10 +969,30 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
 </script>
   <script>
-// Six-handed no-limit hold'em. Public amounts are BB. All arithmetic uses 0.01 BB chips.
+// No-limit hold'em. Public amounts are BB. All arithmetic uses 0.01 BB chips.
 (() => {
   'use strict';
-  const seats = ['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB'];
+  // Preflop order always ends with the button and the two blinds.
+  const tables = {
+    6: Object.freeze(['UTG', 'HJ', 'CO', 'BTN', 'SB', 'BB']),
+    7: Object.freeze(['UTG', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB']),
+    8: Object.freeze(['UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN', 'SB', 'BB'])
+  };
+
+  function positions(count = 6) {
+    if (!Number.isInteger(count) || !tables[count]) throw new RangeError('牌桌人数须为 6、7 或 8');
+    return tables[count];
+  }
+
+  // Rotate from the previous position even after resizing. Skip seats that
+  // were removed, but keep UTG -> BB -> SB intact for every table size.
+  function nextPosition(previous, count = 6) {
+    const seats = positions(count), full = tables[8];
+    let i = full.indexOf(previous);
+    if (i === -1) throw new RangeError('无效座位');
+    do { i = (i + full.length - 1) % full.length; } while (!seats.includes(full[i]));
+    return full[i];
+  }
   const ranks = '23456789TJQKA', suits = 'shdc';
   const deck52 = [], codes = Object.create(null);
   for (let rank = 0; rank < 13; rank++) {
@@ -951,7 +1073,8 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   const highBet = s => Math.max(...s.players.map(p => chips(p.bet)));
 
-  function create({hero = 'BTN', stack = 100, stacks = {}, holes = {}, board = [], rng = Math.random} = {}) {
+  function create({count = 6, hero = 'BTN', stack = 100, stacks = {}, holes = {}, board = [], rng = Math.random} = {}) {
+    const seats = positions(count);
     if (!seats.includes(hero) || [...Object.keys(holes), ...Object.keys(stacks)].some(pos => !seats.includes(pos))) {
       throw new RangeError('无效座位');
     }
@@ -980,8 +1103,8 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     });
     const s = {hero, players, board: [], runout: take(board, 5), street: 0, actor: 'UTG',
       raiseBy: 1, pot: 0, history: [], done: false, result: null};
-    record(s, players[4], 'blind', 50);
-    record(s, players[5], 'blind', 100);
+    record(s, players.at(-2), 'blind', 50);
+    record(s, players.at(-1), 'blind', 100);
     return s;
   }
 
@@ -1042,13 +1165,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
 
   function advance(s, after) {
+    const count = s.players.length;
     const live = s.players.filter(p => !p.folded);
     if (live.length === 1) return settle(s, live);
     const active = live.filter(p => p.stack > 0);
     for (;;) {
       const high = highBet(s);
-      for (let step = 1; step <= 6; step++) {
-        const p = s.players[(after + step) % 6];
+      for (let step = 1; step <= count; step++) {
+        const p = s.players[(after + step) % count];
         if (p.folded || !p.stack) continue;
         if (chips(p.bet) < high || (active.length > 1 && p.last == null)) {
           s.actor = p.pos;
@@ -1063,7 +1187,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
         p.last = null;
       }
       s.raiseBy = 1;
-      after = 3; // First live seat clockwise from BTN.
+      after = count - 3; // First live seat clockwise from BTN.
     }
   }
 
@@ -1084,7 +1208,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
     // TDA 21/23: split each pot separately, odd chips clockwise left of BTN.
     // Only live all-in boundaries create a new pot. Folded money stays in it.
-    const clockwise = [...s.players.slice(4), ...s.players.slice(0, 4)].filter(p => !p.folded);
+    const clockwise = [...s.players.slice(-2), ...s.players.slice(0, -2)].filter(p => !p.folded);
     const levels = [...new Set(live.map(p => chips(p.paid)))].sort((a, b) => a - b);
     let lower = 0;
     for (const cap of levels) {
@@ -1107,7 +1231,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     s.result = {winners, showdown, net, awards, refunds, scores, pots};
   }
 
-  globalThis.Poker = Object.freeze({create, legal, effective, act, score, category, describe, deck});
+  globalThis.Poker = Object.freeze({positions, nextPosition, create, legal, effective, act, score, category, describe, deck});
 })();
 
 </script>
@@ -1125,8 +1249,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     i === j ? a + b : i < j ? a + b + 's' : b + a + 'o'));
   const indices = new Map(hands.map((hand, i) => [hand, i]));
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
-  const names = {UTG: '枪口位', HJ: '中位', CO: '关煞位', BTN: '按钮位', SB: '小盲位', BB: '大盲位'};
-  const postflop = ['SB', 'BB', 'UTG', 'HJ', 'CO', 'BTN'];
+  const names = {UTG: '枪口位', 'UTG+1': '枪口后一位', LJ: '中前位', HJ: '中位',
+    CO: '关煞位', BTN: '按钮位', SB: '小盲位', BB: '大盲位'};
+  const postflop = ['SB', 'BB', 'UTG', 'UTG+1', 'LJ', 'HJ', 'CO', 'BTN'];
 
   function key(cards) {
     if (indices.has(cards)) return cards;
@@ -1144,9 +1269,24 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const code = row?.[1][indices.get(hand)];
     return code && code !== '.' ? mixes[alphabet.indexOf(code)] : null;
   }
-  const size = pos => charts[pos]?.[0] || 0;
-  const open = (pos, hand) => Math.round((lookup(charts[pos], key(hand))?.[2] || 0) * 100 / 12);
-  const rangePercent = pos => openingRates[pos] || 0;
+  // The reference chart starts with five players behind. On a larger
+  // table LJ has those same five, while earlier seats need tighter ranges.
+  const extraBehind = (pos, count) => pos === 'UTG+1' ? 1 :
+    pos === 'UTG' && (count === 7 || count === 8) ? count - 6 : 0;
+  const baseSeat = pos => pos === 'UTG+1' || pos === 'LJ' ? 'UTG' : pos;
+  const size = pos => charts[baseSeat(pos)]?.[0] || 0;
+  function open(pos, hand, count = 6) {
+    const h = key(hand);
+    const frequency = Math.round((lookup(charts[baseSeat(pos)], h)?.[2] || 0) * 100 / 12);
+    const extra = extraBehind(pos, count);
+    if (!frequency || !extra) return frequency;
+    const strength = tier(h);
+    const factor = strength >= 5 ? 1 : strength === 4 ? 0.96 : strength === 3 ? 0.85 :
+      h.endsWith('s') ? 0.70 : 0.55;
+    return Math.round(frequency * factor ** extra);
+  }
+  const rangePercent = (pos, count = 6) =>
+    earlyRates[extraBehind(pos, count)] ?? openingRates[baseSeat(pos)] ?? 0;
   const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 
   // Project to legal actions first. A shove facing a full-stack bet is a call.
@@ -1194,7 +1334,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
 
   function estimate(ctx) {
-    const {pos, h, raises, calls, row, mix, legal, price, last, allIn} = ctx;
+    const {pos, h, raises, calls, row, mix, legal, price, last, allIn, count, seat} = ctx;
     const n = raises.length, strength = tier(h), invested = raises.some(a => a.pos === pos);
     const ip = last && postflop.indexOf(pos) > postflop.indexOf(last.pos);
     const fold = [1, 0, 0, 0], call = [0, 1, 0, 0], raise = [0, 0, 1, 0], jam = [0, 0, 0, 1];
@@ -1203,7 +1343,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       // Limped pot. In the BB a passive action is always a check.
       const blind = pos === 'BB' || pos === 'SB';
       const isolation = (blind ? 4 : 3) + calls;
-      if (strength >= 4 || strength === 3 && open(pos, h) >= 75 && calls === 1) {
+      if (strength >= 4 || strength === 3 && open(pos, h, count) >= 75 && calls === 1) {
         return [raise, isolation];
       }
       const complete = pos === 'BB' || strength >= 3 || pos === 'SB' && strength === 2;
@@ -1227,7 +1367,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       if (invested && strength >= 7 && price <= 0.36) return [call, 0];
       return [fold, 0];
     }
-    const baseSize = n === 1 ? size(last.pos) : charts[raises[0].pos + '/' + last.pos]?.[0];
+    const baseSize = n === 1 ? size(last.pos) : charts[seat(raises[0].pos) + '/' + seat(last.pos)]?.[0];
     const ratio = last.to / (baseSize || last.to);
     const factor = n === 1 ? (ip ? 3 : pos === 'BB' ? 5.5 : 4.5) : (ip ? 2.1 : 2.65);
     const target = Math.round(2 * last.to * (factor + (n === 1 ? calls : 0))) / 2;
@@ -1296,8 +1436,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     let title, context;
     if (!n && !calls) {
       title = names[pos] + '首开范围';
-      const note = {UTG: '身后还有五人', HJ: '身后还有四人', CO: '只剩按钮位和盲位', BTN: '翻后有位置优势', SB: '只需对抗大盲，翻后却要先行动'}[pos];
-      context = note + (exact ? '，首开范围约 ' : '，参考表的首开范围约 ') + rangePercent(pos) + '%。';
+      const note = {HJ: '身后还有四人', CO: '只剩按钮位和盲位', BTN: '翻后有位置优势', SB: '只需对抗大盲，翻后却要先行动'}[pos]
+        ?? '身后还有' + '五六七'[extraBehind(pos, ctx.count)] + '人';
+      context = note + (exact || ctx.count > 6 ? '，首开范围约 ' : '，参考表的首开范围约 ') +
+        rangePercent(pos, ctx.count) + '%。';
     } else if (!n) {
       title = '面对平跟入池';
       context = legal.canCheck ? '大盲已足额投入，过牌即可看翻牌。' : '已有玩家平跟，隔离加注能减少进入翻牌的人数。';
@@ -1345,22 +1487,39 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const calls = line.filter(a => a.type === 'call').length;
     const last = raises.at(-1);
     const even = s.players.every(p => Math.abs(p.stack + p.bet - 100) < 0.001);
-    let exact = !calls && even;
+    const count = s.players.length;
+    const opener = raises[0]?.pos;
+    // Use UTG vs HJ as the nearest distinct pair when both players are
+    // earlier than HJ. Preserve identities for re-raises and shoves.
+    const seat = p => opener && p !== opener && baseSeat(p) === 'UTG' ? 'HJ' : baseSeat(p);
+    let matches = !calls && even;
     let path = '';
     for (const a of raises) {
       const jam = a.to === s.players.find(p => p.pos === a.pos).initial;
-      if (!jam && a.to !== charts[path + a.pos]?.[0]) exact = false;
-      path += a.pos + (jam ? '*/' : '/');
+      if (!jam && a.to !== charts[path + seat(a.pos)]?.[0]) matches = false;
+      path += seat(a.pos) + (jam ? '*/' : '/');
     }
-    const row = charts[path + pos], mix = lookup(row, h);
+    const row = charts[path + seat(pos)];
+    let mix = lookup(row, h);
+    if (!raises.length && !calls && extraBehind(pos, count)) {
+      const freq = open(pos, h, count);
+      mix = [100 - freq, 0, freq, 0];
+    } else if (raises.length === 1 && mix && extraBehind(opener, count)) {
+      // Tighter early opens reduce marginal defences. Keep premium hands
+      // intact and preserve the reference call-to-raise ratio.
+      const strength = tier(h);
+      const keep = (strength >= 7 ? 1 : strength >= 5 ? 0.96 : 0.90) ** extraBehind(opener, count);
+      mix = mix.map((w, i) => i ? w * keep : w + (12 - w) * (1 - keep));
+    }
     const allIn = !!last && s.players.find(p => p.pos === last.pos)?.stack === 0;
     const closed = !s.players.some(p => p.pos !== pos && !p.folded && p.stack > 0);
     const cap = Math.round((actor.paid + legal.call) * 100) / 100;
     const contested = s.players.reduce((pot,p) => pot + Math.min(p.paid, cap), legal.call);
-    const ctx = {pos, h, raises, calls, last, legal, stack, row, mix, allIn, closed,
+    const ctx = {pos, h, raises, calls, last, legal, stack, row, mix, allIn, closed, count, seat,
       price: legal.call / contested};
-    exact = exact && !!mix;
-    const [weights, target] = exact ? [mix, row[0]] : estimate(ctx);
+    matches = matches && !!mix;
+    const exact = matches && count === 6;
+    const [weights, target] = matches ? [mix, row[0]] : estimate(ctx);
     const actions = legalMix(weights, target, legal);
     return {actions, ...explain(ctx, actions, exact), source: exact ? '翻前范围表' : '翻前估算'};
   }
@@ -1508,6 +1667,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       return sum + count * lookup(charts[pos], hand)[2] / 12;
     }, 0);
     openingRates[pos] = Math.round(combos * 1000 / 1326) / 10;
+  }
+  const earlyRates = {};
+  for (const count of [7, 8]) {
+    const total = hands.reduce((sum, hand) => {
+      const combos = hand.length === 2 ? 6 : hand[2] === 's' ? 4 : 12;
+      return sum + combos * open('UTG', hand, count);
+    }, 0);
+    earlyRates[count - 6] = Math.round(total * 10 / 1326) / 10;
   }
   globalThis.Preflop = Object.freeze({key, size, open, rangePercent, advise});
 })();
@@ -2085,7 +2252,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 /* Range inference and one-street heads-up training abstraction. See docs/model.md. */
 (() => {
   'use strict';
-  const seats = ['UTG','HJ','CO','BTN','SB','BB'];
+  const seats = Poker.positions();
   const round = n => Math.round(n * 100) / 100;
   const ranks = '23456789TJQKA';
   const byRank = c => 2 + ranks.indexOf(c[0]);
@@ -2105,9 +2272,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     // with the original public stacks, including for players who later folded.
     const stacks = Object.fromEntries((s.players || []).map(p =>
       [p.pos, p.initial ?? round(p.stack + p.paid)]));
-    const key = pos + JSON.stringify([stacks,line]);
+    const count = s.players?.length ?? 6;
+    const key = pos + JSON.stringify([count,stacks,line]);
     if (cache.has(key)) return cache.get(key);
-    const prior = Poker.create({stacks, rng:() => 0.5});
+    const prior = Poker.create({count, stacks, rng:() => 0.5});
     const weights = new Map(combos.map(c => [c.key, 1]));
     for (const h of line) {
       if (h.pos === pos) {
@@ -2122,7 +2290,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
         }
         // Unmodelled actions (e.g. a limp) can be outside the entire chart.
         if (![...weights.values()].some(w => w>0)) {
-          for (const k of weights.keys()) weights.set(k, 0.05 + Preflop.open(pos,k) / 100);
+          for (const k of weights.keys()) weights.set(k, 0.05 + Preflop.open(pos,k,count) / 100);
         }
       }
       Poker.act(prior, h.type, h.to);
@@ -2266,7 +2434,8 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
 
   function headsUp(s, live) {
-    const sorted = ['SB','BB','UTG','HJ','CO','BTN'].filter(pos=>live.some(p=>p.pos===pos));
+    const order = s.players.slice(-2).concat(s.players.slice(0,-2));
+    const sorted = order.filter(p=>!p.folded).map(p=>p.pos);
     const street = s.history.filter(h => h.street===s.street);
     const path = street.map(h=>({check:'x',bet:'b',raise:'r'}[h.type] || '-')).join('');
     if (!['','x','b','br','xb','xbr'].includes(path)) return null;
@@ -2372,8 +2541,8 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return {main, total, status, review};
   }
 
-  function create(mode, pos, index) {
-    if (mode==='full') return Poker.create({hero:pos});
+  function create(mode, pos, index, count = 6) {
+    if (mode==='full') return Poker.create({hero:pos, count});
     if (mode==='flop') {
       const s = create('intro');
       const shell = {history:s.history.filter(h=>h.street===0),street:1,board:[]};
@@ -2418,12 +2587,18 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     {id:'tag',name:'老乔',style:'紧凶',note:'起手牌挑得严，入池后更常主动加注。翻后会用强牌和好听牌施压。'},
     {id:'lag',name:'凯文',style:'松凶',note:'入池范围宽，常抢盲或再加注。对手过牌后敢下注，也会用听牌半诈唬。'},
     {id:'nit',name:'安娜',style:'紧弱',note:'常放弃边缘起手牌。翻后倾向过牌控池，面对大注容易弃掉中等牌力。'},
-    {id:'balanced',name:'阿杰',style:'均衡',note:'按照训练模型的行动频率随机选择，在相同局面下也可能做出不同决策。'}
+    {id:'balanced',name:'阿杰',style:'均衡',note:'按照训练模型的行动频率随机选择，在相同局面下也可能做出不同决策。'},
+    {id:'draw',name:'小夏',style:'半诈唬',note:'偏爱同花连张。拿到同花或顺子听牌时，常主动下注或加注争取直接收池。'},
+    {id:'trap',name:'阿哲',style:'慢打',note:'常用小对子跟注看翻牌。单挑拿到强牌时有时先过牌或平跟，河牌再争取价值。'}
   ].map(Object.freeze);
-  // The dealer and positions move each hand. The five seats around the hero
+  // The dealer and positions move each hand. The seats around the hero
   // stay fixed, even if the hero changes their portrait or reloads the page.
-  const seat = (pos,hero) => (Trainer.seats.indexOf(pos)-Trainer.seats.indexOf(hero)+6)%6;
-  const profile = (pos,hero) => profiles[seat(pos,hero)-1];
+  function seat(pos,hero,count=6) {
+    const positions = Poker.positions(count);
+    const player = positions.indexOf(pos), viewer = positions.indexOf(hero);
+    return player<0 || viewer<0 ? -1 : (player-viewer+count)%count;
+  }
+  const profile = (pos,hero,count=6) => profiles[seat(pos,hero,count)-1];
   const intensity = [1,0.72,0.46];
 
   function preflop(s, actor, l, advice, id) {
@@ -2440,7 +2615,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const fringe = hi === 14 || (hi >= 12 && lo >= 8) ||
       (suited && (hi >= 11 || gap <= 3)) || (gap === 1 && lo >= 6);
     const blind = actor.pos === 'BB' || actor.pos === 'SB';
-    const early = actor.pos === 'UTG' || actor.pos === 'HJ';
+    const early = ['UTG','UTG+1','LJ','HJ'].includes(actor.pos);
     const calls = s.history.filter(h => h.type === 'call').length;
     const opening = !raises && !calls;
     const passive = rate => ({type:l.canCheck?'check':'call',rate});
@@ -2450,9 +2625,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       // Prefer the chart size. For extra opens and light 3-bets, use the
       // same position-specific sizing rules, avoiding short-stack commitments.
       const chart = advice.actions.find(a=>a.type==='raise' && a.freq);
-      const target = chart?.to ?? (opening ? Preflop.size(actor.pos) :
+      const target = chart?.to ?? (opening ? Preflop.size(actor.pos,s.players.length) :
         raises ? Math.round(high*((blind?4:3)+calls)*2)/2 : (blind?4:3)+calls);
-      if (target < l.min || target > Math.min(16,Poker.effective(s)*0.45)) return;
+      if (!Number.isFinite(target) || target < l.min || target > Math.min(16,Poker.effective(s)*0.45)) return;
       return {type:'raise',to:target,rate};
     };
 
@@ -2478,6 +2653,11 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
         return raise(raises ? .105 : early ? .24 : .44);
       }
     }
+    if (id === 'draw' && suited && (hi===14 || (lo>=4 && gap<=2))) {
+      if (!opening) return passive(.38);
+      return raise(early ? .24 : .48);
+    }
+    if (id === 'trap' && pair && !opening) return passive(.58);
   }
 
   function postflop(s, actor, l, advice, id) {
@@ -2503,6 +2683,16 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       if (id === 'station') return {type:cost?'call':'check',rate:.40};
       if (id === 'nit') return {type:cost?'fold':'check',rate:.42};
       return;
+    }
+    if (id === 'draw' && draw && !strong && eq>=.22) {
+      if (!cost) return aggression(headsUp ? .78 : .32);
+      if (headsUp && price<=.66 && eq>=cost/(s.pot+cost)-.025) return aggression(.58);
+    }
+    if (id === 'trap' && headsUp && strong && eq>=.70) {
+      // In a heads-up pot a strong hand can induce another bet. Avoid giving
+      // a free card to several opponents or checking back the river by habit.
+      if (s.street===3) return aggression(.45);
+      if (price<=.60) return {type:cost?'call':'check',rate:s.street===1 ? .62 : .36};
     }
     if (strong || eq > .64) {
       if (id === 'tag' && eq >= .65) return aggression(.45);
@@ -2542,7 +2732,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
 
   function select(s, advice, tier, rng = Math.random) {
     const baseline = () => Trainer.select(advice, rng);
-    const bot = profile(s.actor,s.hero);
+    const bot = profile(s.actor,s.hero,s.players.length);
     if (!bot || bot.id === 'balanced' || !intensity[tier]) return baseline();
     const actor = s.players.find(p=>p.pos===s.actor);
     const l = Poker.legal(s);
@@ -2576,7 +2766,6 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     {name: '中额桌', sb: 2, bb: 4, goal: Object.freeze({hands: 150, wins: 24, net: 50})},
     {name: '大额桌', sb: 5, bb: 10, goal: null}
   ].map(Object.freeze));
-  const rotation = ['UTG', 'BB', 'SB', 'BTN', 'CO', 'HJ'];
   const buyIn = 100;
   const units = n => Math.round(n * 100);
 
@@ -2620,12 +2809,14 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return entryCents(bank, tier) > 0;
   }
 
-  function create(bank, tier) {
+  function create(bank, tier, count = 6, previousHero) {
     const cents = entryCents(bank, tier);
     if (!cents) throw new RangeError('牌桌未解锁或余额不足以带入');
+    const seats = Poker.positions(count);
     const hands = bank.stats.reduce((sum, row) => sum + row.hands, 0);
-    const hero = rotation[hands % rotation.length];
-    const state = Poker.create({hero, stack: buyIn, stacks: {[hero]: cents / (100 * rooms[tier].bb)}});
+    const hero = previousHero == null ? seats[(count - hands % count) % count] :
+      Poker.nextPosition(previousHero, count);
+    const state = Poker.create({count, hero, stack: buyIn, stacks: {[hero]: cents / (100 * rooms[tier].bb)}});
     bank.table = {tier, stack: cents / 100};
     return state;
   }
@@ -2717,7 +2908,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return '<div class="requirements"><b>'+name+'要求</b>'+goals.map(([what,have,need,format])=>
       '<span class="'+(have>=need?'met':'')+'">'+what+' '+format(have)+' / '+format(need)+'</span>').join('')+'</div>';
   }
-  function show(bank,current,inCash,modal,icon,hasPractice) {
+  function show(bank,current,inCash,modal,icon,hasPractice,picker='') {
     const total=bank.stats.reduce((v,a)=>v+a.hands,0);
     const earnings=bank.stats.reduce((v,a,i)=>v+a.net*rooms[i].bb,0);
     const pending=current&&!current.state.done, table=bank.table;
@@ -2745,7 +2936,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     }).join('');
     const refill=!table&&bank.balance<100?'<div class="replenish">余额不足以买入。<button data-do="refill" class="bordered">补充模拟金 ¥1,000</button></div>':'';
     const back=hasPractice&&inCash?'<button class="subtle" data-do="resume-free">回到自由练习</button>':'';
-    modal('牌桌大厅',top+rows+refill+
+    modal('牌桌大厅',top+picker+rows+refill+
       '<p class="bank-rule">模拟现金桌 · '+(pending?'本手结束后可补齐、换桌或离桌。':'下一手沿用桌上筹码，换桌时自动收回并重新买入。')+'所有金额仅供训练，无法充值或提现。</p>'+
       '<div class="lobby-foot"><button class="subtle" data-do="rules">'+icon('Info')+'现金桌规则</button>'+back+
       '<button class="bordered" data-do="mode">自由练习'+icon('ChevronRight')+'</button></div>',true);
@@ -2754,10 +2945,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function rules(modal,icon) {
     modal('现金桌规则','<h3>买入与结算</h3><p>初始模拟资金 ¥3,000。首次入座小额桌，拿出 ¥100 作为桌上筹码，桌外还剩 ¥2,900。若赢了 ¥12，下一手就带着 ¥112 继续，总资金为 ¥3,012。总资金在每手结束时更新。</p>'+
       '<p>每手结束后可在大厅用桌外余额补至标准买入，或离桌收回全部筹码。筹码低于一个大盲时需重新买入。离桌后总资金不足 ¥100 时，可补充 ¥1,000 模拟金。补充金额不计入盈利，所有金额仅用于练习。</p>'+
-      '<h3>随机六人桌</h3><p>每手重新洗牌，轮换位置，电脑对手每手按标准金额入座。实战不能换牌，切去自由练习时暂停，回来后继续。每桌独立累计手数和盈亏，净收益大于零算赢一手。</p>'+
+      '<h3>随机现金桌</h3><p>三档盲注都能选择 6、7 或 8 人。更换人数从下一手生效，保留桌上筹码，战绩按盲注档位累计。每手重新洗牌，轮换位置，电脑对手每手按标准金额入座。实战不能换牌，切去自由练习时暂停，回来后继续。每桌独立累计手数和盈亏，净收益大于零算赢一手。</p>'+
       '<h3>换桌条件</h3><p>小额桌打满 50 手，至少赢 8 手且累计净赚 ¥20，可上中额桌。中额桌打满 150 手，至少赢 24 手且累计净赚 ¥200，可上大额桌。</p>'+
       '<p>三项要求同时达到后，新桌持续开放。手数和收益门槛是训练设定。短期盈亏受运气影响，建议结合复盘判断进步。</p>'+
-      '<h3>对手与记录</h3><p>每桌都坐着五种风格的对手。点击头像可查看他们的习惯，也可关掉风格标签自己观察。小额桌差异最明显，大额桌更接近基准策略。指引和评分使用同一基准。</p>'+
+      '<h3>对手与记录</h3><p>每桌有 5 至 7 位对手，打法各不相同。点击头像可查看他们的习惯，也可关掉风格标签自己观察。小额桌差异最明显，大额桌更接近基准策略。指引和评分使用同一基准。</p>'+
       '<p>自由练习和专项不限次数，不影响资金或升桌。实战统计长期累计，本机保留最近 80 手的详细记录。</p>'+
       '<div class="foot"><button class="primary large" data-do="lobby">'+icon('ArrowLeft')+'牌桌大厅</button></div>');
   }
@@ -2855,13 +3046,18 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   const streetNames=['翻前','翻牌','转牌','河牌'];
   const names={blind:'盲注',call:'跟注',check:'过牌',fold:'弃牌',bet:'下注',raise:'加注到'};
   const modeNames={intro:'首手示范',full:'自由练习',flop:'翻牌专项',river:'河牌专项'};
-  const seats=Trainer.seats, dialog=$('#dialog');
+  const counts=[6,7,8], dialog=$('#dialog');
   TableClock.mount();
   const round=v=>Math.round(v*100)/100;
   const read=(key,def)=>{try{return JSON.parse(localStorage.getItem('rl.2.'+key))??def}catch{return def}};
   const write=(key,x)=>{try{localStorage.setItem('rl.2.'+key,JSON.stringify(x))}catch{}};
-  let prefs={show:true,styles:true,sound:false,avatar:0,speed:430,pos:'rotate',...read('prefs',{})};
+  let prefs={show:true,styles:true,sound:false,avatar:0,speed:430,count:6,pos:'rotate',...read('prefs',{})};
   delete prefs.points;
+  function setCount(n) {
+    prefs.count=counts.includes(n)?n:6;
+    if (!Poker.positions(prefs.count).includes(prefs.pos)) prefs.pos='rotate';
+  }
+  setCount(prefs.count);
   let records=read('records',[]), seq=read('seq',0);
   let hand, s, hints, size, logStreet, botTimer, toastTimer, audioCtx, previousBoard=0;
   const tableSave=read('tables',null);
@@ -2889,9 +3085,12 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   const me=()=>s.players.find(p=>p.pos===s.hero);
   const myTurn=()=>s.actor===s.hero;
-  const avatar=i=>'<span class="avatar" style="--x:'+i%3*50+'%;--y:'+Math.floor(i/3)*100+'%"></span>';
-  const rel=(pos,hero=s.hero)=>Opponents.seat(pos,hero);
-  const face=(pos,hero=s.hero)=>avatar([prefs.avatar,1,2,3,4,5].map((v,i)=>i&&i===prefs.avatar?0:v)[rel(pos,hero)]);
+  const avatar=i=>'<span class="avatar'+(i>=6?' extra':'')+'" style="--x:'+(i>=6?(i-6)*100:i%3*50)+'%;--y:'+(i>=6?0:Math.floor(i/3)*100)+'%"></span>';
+  const rel=(pos,hero=s.hero,count=s.players.length)=>Opponents.seat(pos,hero,count);
+  function face(pos,hero=s.hero,count=s.players.length) {
+    const i=rel(pos,hero,count);
+    return avatar(i===0?prefs.avatar:i===prefs.avatar?0:i);
+  }
   const toast=msg=>{
     $('#toast').textContent=msg;
     $('#toast').classList.add('visible');
@@ -2939,42 +3138,63 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return '<svg aria-hidden="true" class="chipset" viewBox="'+(many?'0 0 40 32':'0 0 26 26')+'">'+
       (many?stack(13,20,'#d9443d',4)+stack(27,23,'#ecaa29',3):stack(13,17,'#e8ab31',3))+'</svg>';
   }
+  // Clockwise from the learner. Each tuple locates the seat and its bet.
+  // On wider tables the dealer button travels with the seat.
+  const layouts={
+    6:[[50,89,67,76,34,79],[12,70,30,68,23,78],[12,29,30,30,23,20],
+       [50,10,50,23,37,17],[88,29,70,30,77,20],[88,70,70,68,77,78]],
+    7:[[50,90,64,76],[19,80,29,66],[11,43,28,38],[32,10,36,25],
+       [68,10,64,25],[89,43,72,38],[81,80,71,66]],
+    8:[[50,90,64,76],[19,80,29,66],[11,49,25,40],[19,18,29,31],
+       [50,9,50,23],[81,18,71,31],[89,49,75,40],[81,80,71,66]]
+  };
+  const phoneLayouts={
+    7:[[50,92,69,83],[18,74,19,63],[18,35,15,44],[32,9,34,22],
+       [68,9,66,22],[82,35,85,44],[82,74,81,63]],
+    8:[[50,92,69,83],[18,74,19,63],[18,35,15,44],[18,16,27,25.5],
+       [50,7.5,50,19],[82,16,73,25.5],[82,35,85,44],[82,74,81,63]]
+  };
   function displayBoard() {
     const blanks=Array(5-s.board.length).fill('<div class="empty"></div>').join('');
     $('#board').innerHTML='<div class="pot">'+chips(true)+'<span>底池</span>'+amount(s.pot)+'</div>'+
       '<div class="community">'+s.board.map((c,i)=>card(c,i>=previousBoard)).join('')+blanks+'</div>';
     previousBoard=s.board.length;
-    const coords=[[50,89,67,76,34,79],[12,70,30,68,23,78],[12,29,30,30,23,20],
-      [50,10,50,23,37,17],[88,29,70,30,77,20],[88,70,70,68,77,78]];
+    const count=s.players.length, expanded=count>6;
+    $('.arena').dataset.count=count;
+    $('.arena').classList.toggle('expanded',expanded);
     $('#players').innerHTML=s.players.map(p=>{
-      const i=rel(p.pos), isMe=i===0, [x,y,bx,by,dx,dy]=coords[i];
-      const loc='style="--px:'+x+'%;--py:'+y+'%;--sx:'+bx+'%;--sy:'+by+'%;--dx:'+dx+'%;--dy:'+dy+'%"';
+      const i=rel(p.pos), isMe=i===0, [x,y,bx,by,dx,dy]=layouts[count][i];
+      const [mx,my,mbx,mby]=phoneLayouts[count]?.[i]||[];
+      const extra=expanded?'--mx:'+mx+'%;--my:'+my+'%;--mbx:'+mbx+'%;--mby:'+mby+'%':'--dx:'+dx+'%;--dy:'+dy+'%';
+      const loc='style="--px:'+x+'%;--py:'+y+'%;--sx:'+bx+'%;--sy:'+by+'%;'+extra+'"';
       const won=s.result?.winners.includes(p.pos);
-      const bot=Opponents.profile(p.pos,s.hero);
+      const bot=Opponents.profile(p.pos,s.hero,count);
       const tag=bot&&prefs.styles?'<span class="seat-style '+bot.id+'">'+bot.style+'</span>':'';
       const title=p.pos+(isMe?' · 你':'')+tag;
       const balance=isMe&&cash()&&s.done?Lobby.fmt(bank.table?.stack??0):amount(p.stack);
       const hint=(bot?bot.name+(prefs.styles?' · '+bot.style:'')+' · ':'你 · ')+p.pos+' · '+balance;
       const cls=(isMe?' hero':'')+(p.folded?' folded':'')+(s.actor===p.pos?' turn':'')+(won?' won':'');
       const detail=isMe&&cash()&&s.done&&!bank.table?'已离桌':p.folded&&!s.done?'已弃牌':p.stack||s.done?balance:'全下';
-      const inward=i>3?' left-in':'';
+      const inward=i>count/2?' left-in':'';
       const shown=isMe||s.result?.showdown&&!p.folded;
       const back='<div class="back">'+suit('s')+'</div>';
       const cards=shown?'<div class="hole'+(isMe?'':' reveal'+inward)+'" '+loc+'>'+p.cards.map(c=>card(c)).join('')+'</div>':
         p.folded?'':'<div class="backs'+inward+'" '+loc+'>'+back+back+'</div>';
+      const exposed=expanded&&shown&&!isMe;
+      const dealer=p.pos==='BTN'?'<span class="dealer" '+loc+' title="庄家位置">D</span>':'';
       const tagName=bot?'button':'div';
       const control=bot?' type="button" data-do="opponent" data-id="'+p.pos+'" aria-haspopup="dialog" aria-label="查看对手 · '+hint+'"':'';
-      return '<div class="player p'+i+'">'+cards+'<'+tagName+control+' class="seat s'+i+cls+'" '+loc+' title="'+hint+'">'+face(p.pos)+
-        '<span class="seat-copy"><b>'+title+'</b><span class="stack">'+detail+'</span></span></'+tagName+'>'+
-        (p.pos==='BTN'?'<div class="dealer" '+loc+' title="庄家位置">D</div>':'')+
+      return '<div class="player p'+i+'">'+(exposed?'':cards)+'<'+tagName+control+' class="seat s'+i+cls+(exposed?' exposed':'')+'" '+loc+' title="'+hint+'">'+(exposed?cards:face(p.pos))+
+        '<span class="seat-copy"><b>'+title+'</b><span class="stack">'+detail+'</span></span>'+(expanded?dealer:'')+'</'+tagName+'>'+
+        (expanded?'':dealer)+
         (!s.done&&p.bet&&!p.folded?'<div class="stake stake'+i+'" '+loc+'>'+chips(false)+amount(p.bet)+'</div>':'')+'</div>';
     }).join('');
   }
 
   function opponents(pos) {
-    const players=seats.filter(p=>p!==s.hero).sort((a,b)=>rel(a)-rel(b));
+    const players=Poker.positions(s.players.length).filter(p=>p!==s.hero).sort((a,b)=>rel(a)-rel(b));
     const lines=players.map(p=>{
-      const bot=Opponents.profile(p,s.hero);
+      const bot=Opponents.profile(p,s.hero,s.players.length);
       return '<div class="opponent-line'+(pos===p?' selected':'')+'">'+face(p)+
         '<div><div class="opponent-name"><b>'+bot.name+'</b><span class="'+bot.id+'">'+bot.style+'</span><small>'+p+'</small></div>'+
         '<p>'+bot.note+'</p></div></div>';
@@ -3034,9 +3254,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   function events(history,street,hero=s.hero,r=hand) {
     return history.map((h,i)=>{
       if (h.street!==street) return '';
-      const bot=prefs.styles&&i>=r.styledFrom&&Opponents.profile(h.pos,hero);
+      const bot=prefs.styles&&i>=r.styledFrom&&Opponents.profile(h.pos,hero,r.state.players.length);
       const tag=bot?'<small class="'+bot.id+'">'+bot.style+'</small>':'';
-      return '<div class="event">'+face(h.pos,hero)+'<span class="pos">'+
+      return '<div class="event">'+face(h.pos,hero,r.state.players.length)+'<span class="pos">'+
         h.pos+(hero===h.pos?' · 你':'')+tag+'</span><span>'+names[h.type]+
         (h.amount?' '+amount(h.type==='raise'?h.to:h.amount,r):'')+'</span></div>';
     }).join('');
@@ -3060,7 +3280,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return {...l,max:Poker.effective(s)};
   }
   const bounded=(n,l)=>round(Math.max(l.min,Math.min(n,l.max)));
-  const initialRaise=l=>bounded(s.street===0?(me().bet+l.call===1?(Preflop.size(s.hero)||3):(me().bet+l.call)*3):
+  const initialRaise=l=>bounded(s.street===0?(me().bet+l.call===1?(Preflop.size(s.hero,s.players.length)||3):(me().bet+l.call)*3):
     me().bet+l.call+(s.pot+l.call)*.5,l);
   function sizing(l) {
     const high=round(me().bet+l.call);
@@ -3128,7 +3348,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     $('#scenario').dataset.do=real?'lobby':'mode';
     $('#scenario').title=real?'查看牌桌与升桌条件':'切换练习场景';
     const count=real?bank.stats[hand.tier].hands+(s.done?0:1):hand.id;
-    $('.meta').innerHTML='<span>'+Lobby.blinds(room())+'</span><b>·</b><span>'+(real?'模拟现金桌':'6 人桌')+'</span><b>·</b><span id="counter">第 '+count+' 手</span>';
+    $('.meta').innerHTML='<span>'+Lobby.blinds(room())+'</span><b>·</b><span>'+s.players.length+' 人桌</span><b>·</b><span id="counter">第 '+count+' 手</span>';
     const wallet=$('.skip');
     wallet.dataset.do=real?'lobby':'next';
     wallet.title=real?'模拟总资金（含桌上筹码） · 查看牌桌大厅':'跳过当前手牌并重新发牌';
@@ -3185,7 +3405,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     cue();Poker.act(s,type,move.to);
     advance();
   }
-  function lobby() { Lobby.show(bank,cashHand,cash(),modal,icon,!!practiceHand&&!practiceHand.state.done) }
+  function lobby() { Lobby.show(bank,cashHand,cash(),modal,icon,!!practiceHand&&!practiceHand.state.done,tablePicker('lobby')) }
   function restore(h) {
     clearTimeout(botTimer);
     if (dialog.open) dialog.close();
@@ -3194,11 +3414,11 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   function seat(tier) {
     if (cashHand&&!cashHand.state.done) {
-      if (cashHand.tier===tier) return restore(cashHand);
+      if (cashHand.tier===tier) return hand===cashHand?dialog.close():restore(cashHand);
       return lobby();
     }
     if (!Stakes.canEnter(bank,tier)) return lobby();
-    const state=Stakes.create(bank,tier);
+    const state=Stakes.create(bank,tier,prefs.count,cashHand?.state.hero);
     write('seq',++seq);
     restore({mode:'cash',tier,state,index:null,id:seq,decisions:[]});
   }
@@ -3215,9 +3435,9 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       if (mode==='river') index=(hand.index+1)%River.spots.length;
     }
     let pos=prefs.pos;
-    if (pos==='rotate') pos=s?seats[(seats.indexOf(s.hero)+5)%6]:'BTN';
+    if (pos==='rotate') pos=s?Poker.nextPosition(s.hero,prefs.count):'BTN';
     if (mode==='flop') pos=s?.hero==='BB'?'CO':'BB';
-    s=Trainer.create(mode,pos,index);
+    s=Trainer.create(mode,pos,index,prefs.count);
     hand={state:s,mode,index,id:++seq,decisions:[]};
     write('seq',seq);previousBoard=0;
     advance();
@@ -3231,10 +3451,26 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     $('.inside').scrollTop=0;
   }
   const link=(key,title,sub,code='',glyph='ChevronRight')=>'<button class="option" data-do="'+key+'" data-id="'+code+'"><span><b>'+title+'</b><small>'+sub+'</small></span>'+icon(glyph)+'</button>';
+  function tablePicker(view) {
+    const pending=cashHand&&!cashHand.state.done&&cashHand.state.players.length;
+    const notice=pending&&pending!==prefs.count?
+      '本手仍为 '+pending+' 人桌，下一手切换到 '+prefs.count+' 人桌。':
+      '下次发牌生效，适用于现金桌和随机练习。';
+    return '<div class="table-picker"><div><b>牌桌人数</b><div class="choices" role="group" aria-label="牌桌人数">'+
+      counts.map(n=>'<button data-do="players" data-id="'+n+'" data-view="'+view+'" aria-pressed="'+(prefs.count===n)+'" class="'+(prefs.count===n?'on':'')+'">'+n+' 人</button>').join('')+
+      '</div></div><small aria-live="polite">'+notice+'</small></div>';
+  }
+  function choosePlayers(id,button) {
+    setCount(Number(id));
+    setPrefs();
+    const view=button.dataset.view;
+    ({lobby,settings,modes})[view]();
+    $('#dialog [data-do="players"][aria-pressed="true"]').focus({preventScroll:true});
+  }
   function modes() {
-    modal('自由练习','<p>这里的练习不计入现金桌盈亏和升桌成绩。实战中的手牌会暂停，返回牌桌大厅即可继续。</p>'+
+    modal('自由练习','<p>这里的练习不计入现金桌盈亏和升桌成绩。实战中的手牌会暂停，返回牌桌大厅即可继续。</p>'+tablePicker('modes')+
       (practiceHand&&!practiceHand.state.done&&cash()?link('resume-free','继续上次练习',modeTitle(practiceHand)+' · 第 '+practiceHand.id+' 手'):'')+
-      link('deal','随机练习','从翻前开始随机发牌，可换牌、固定位置','full')+
+      link('deal','随机练习',prefs.count+' 人桌 · 从翻前开始，可换牌、固定位置','full')+
       link('deal','翻牌专项','CO 对大盲，轮换位置，随机翻牌','flop')+
       link('spots','河牌专项','8 个固定牌面，练习价值下注、诈唬与跟注')+
       link('deal','首手示范','大盲位同花听牌，面对持续下注','intro')+
@@ -3246,10 +3482,10 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   function settings() {
     const options=(id,choices,current)=>'<select id="'+id+'">'+choices.map(([v,t])=>'<option value="'+v+'" '+(v==current?' selected':'')+'>'+t+'</option>').join('')+'</select>';
-    modal('训练设置','<div class="setting"><label for="position">自由练习位置</label>'+
-      options('position',[['rotate','轮换位置'],...seats.map(p=>[p,p])],prefs.pos)+'</div><div class="setting"><label for="speed">对手行动速度</label>'+
+    modal('训练设置',tablePicker('settings')+'<div class="setting"><label for="position">自由练习位置</label>'+
+      options('position',[['rotate','轮换位置'],...Poker.positions(prefs.count).map(p=>[p,p])],prefs.pos)+'</div><div class="setting"><label for="speed">对手行动速度</label>'+
       options('speed',[[140,'快速'],[430,'标准'],[900,'慢速']],prefs.speed)+'</div>'+
-      '<p>位置设置仅影响自由练习中的随机牌局。现金桌始终轮换位置，专项使用指定位置。</p>'+
+      '<p>位置设置仅影响自由练习中的随机牌局。现金桌始终轮换位置，专项与示范沿用 6 人桌的固定场景。</p>'+
       '<h3>键盘操作</h3><p><kbd>F</kbd> 弃牌　<kbd>C</kbd> 过牌或跟注　<kbd>R</kbd> 下注或加注</p>'+
       '<p><kbd>H</kbd> 切换指引　<kbd>N</kbd> 结算后发下一手</p>'+
       '<div class="foot"><button class="primary large" data-do="close">完成</button></div>');
@@ -3258,7 +3494,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const current=hints?.actions.some(a=>a.ev!=null)&&prefs.show?'<h3>当前模型的行动收益</h3>'+strategy(hints,true)+
       '<p>EV 是从此刻开始的期望净收益，以当前牌桌的金额显示。'+(hand.index!=null?'本场景未取整平均策略的可利用度约 ¥'+(hints.gap*factor()).toFixed(5)+'。':'单街假设会低估后续下注的影响。')+'</p>':'';
     modal('指引的计算方式',current+
-      '<h3>翻前范围表</h3><p>使用 6 人桌、标准买入 '+amount(100)+'、无抽水的 78 个近似求解节点。非标准筹码、特殊尺度和多人跟注等表外情况改用估算。</p>'+
+      '<h3>翻前范围表</h3><p>使用 6 人桌、标准买入 '+amount(100)+'、无抽水的 78 个近似求解节点。7 人和 8 人桌用六人桌范围作为参考，前位按剩余行动人数收紧，标注为「翻前估算」。非标准筹码、特殊尺度和多人跟注等表外情况也使用估算。</p>'+
       '<h3>翻前全下估算</h3><p>筹码深度偏离标准买入、跟注后将直接摊牌时，根据公开行动推测对手范围，抽样估算可赢得的底池比例，再与跟注所需的最低权益比较。</p>'+
       '<h3>单街估算</h3><p>单挑时，依据公开行动估计双方范围，抽取组合，枚举后续公共牌。CFR+ 求解一轮有限下注，假设该轮结束后直接摊牌。实际后续下注可能改变最佳行动。</p>'+
       '<h3>多人及多次加注</h3><p>依据范围、模拟摊牌权益、底池赔率和经验规则估算行动。此类提示只用作练习参考。</p>'+
@@ -3267,7 +3503,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       '<p>翻前范围压缩改编自 <a target="_blank" rel="noopener" href="https://github.com/a-hanamoto/leakproof-preflop-ranges">Leakproof 6max-100bb-norake 1.0.0</a>，遵循 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>。</p>');
   }
   function guide() {
-    modal('学习指南','<h3>从小额桌开始</h3><p>每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
+    modal('学习指南','<h3>从小额桌开始</h3><p>在牌桌大厅选择 6、7 或 8 人桌。新人数从下一手生效，保留桌上筹码和升桌进度。每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
       link('rules','现金桌规则','买入、补齐、离桌与升桌条件')+
       link('opponent','认识本桌对手','点击牌桌上的对手头像，查看或隐藏打法标签')+
       '<h3>先做决定，再检查理由</h3><p>先关掉 GTO 指引，判断范围与价格，再独立行动。每手结束后点「本手复盘」，对照当时的建议，逐轮检查思路。输赢受发牌影响，不能单凭结果评价决策。</p>'+
@@ -3275,7 +3511,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       '<h3>怎样理解 GTO</h3><p>博弈论最优策略的目标是降低对手利用你固定打法获利的空间。它会让同一手牌以一定的比例采取不同行动。跟注 70% 表示相同情境下，约七成时候跟注。胜率另算。</p>'+
       '<p>出现混合策略时，点击「按频率抽取」，系统会从 1 到 100 随机取一个数，按图中自上而下的频率分配行动。若第一行跟注占 70%，第二行加注占 30%，抽到 71 就练习加注。每次决策只抽一次。</p>'+
       '<h3>看秒针练习</h3><p>点顶部钟表看轮到你时的秒数。比如跟注 71%、加注 29% 时，00 到 42 秒对应跟注，43 到 59 秒对应加注。记录的秒数保持不变。隐藏指引后只保留钟表和秒数，不显示行动。</p>'+
-      '<h3>读懂桌面</h3><p>SB 和 BB 分别标记小盲位和大盲位。D 标注按钮位，翻牌前 UTG 先行动，之后依次是 HJ、CO、BTN、SB 和 BB。翻牌后从按钮左边第一个仍在局的玩家开始。</p>'+
+      '<h3>读懂桌面</h3><p>SB 和 BB 分别标记小盲位和大盲位。D 标注按钮位，翻牌前 UTG 先行动，8 人桌之后依次是 UTG+1、LJ、HJ、CO、BTN、SB 和 BB。7 人桌省去 UTG+1，6 人桌再省去 LJ。前位身后待行动的人越多，起手牌通常要选得越严。翻牌后从按钮左边第一个仍在局的玩家开始。</p>'+
       '<p>无人下注可以过牌。有人下注可弃牌、跟注或加注。加注框表示本轮投入总额。百分比按钮按跟注后的底池计算加注增量。全下会投入剩余全部筹码。若你的筹码更多，「最大」会按对方能跟的金额或最小合法加注额设定，未被跟注的部分会退回。</p>'+
       '<p>点击频率图里的下注或加注金额，可将其填入下注框。输入的金额按本桌最小筹码 '+amount(.01)+' 取整，最后以行动按钮显示的金额为准。</p>'+
       '<h3>底池赔率</h3><p>直接跟注的盈亏平衡权益等于跟注额除以跟注后的底池。若底池已含对方下注共 ¥9，需要跟 ¥3，则门槛为 3 ÷ 12，即 25%。未来还有下注或其他玩家待行动时，也要考虑后续成本。</p>'+
@@ -3284,18 +3520,18 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   }
   const ranks='AKQJT98765432';
   function ranges(pos='BTN') {
-    const index=seats.indexOf(pos);
-    if (index<0 || index>4) pos='BTN';
+    const count=s.players.length, openers=Poker.positions(count).slice(0,-1);
+    if (!openers.includes(pos)) pos='BTN';
     let cells='';
     for (const [i,a] of [...ranks].entries()) for (const [j,b] of [...ranks].entries()) {
-      const h=i===j?a+b:i<j?a+b+'s':b+a+'o', v=Preflop.open(pos,h);
+      const h=i===j?a+b:i<j?a+b+'s':b+a+'o', v=Preflop.open(pos,h,count);
       cells+='<button data-do="cell" data-id="'+h+'" data-freq="'+v+'" style="--f:'+v+'%" class="cell '+(v>55?'strong':'')+'" title="'+h+' · '+v+'%">'+h+'</button>';
     }
-    modal('翻前首开范围','<p>前面所有人都弃牌，轮到你时的加注频率。大盲无人跟注时直接收池，因此没有首开表。</p>'+
-      '<div class="choices">'+seats.slice(0,5).map(p=>'<button data-do="ranges" data-id="'+p+'" class="'+(p===pos?'on':'')+'">'+p+'</button>').join('')+'</div>'+
-      '<div class="table-title"><b>'+pos+' 加到 '+amount(Preflop.size(pos))+'</b><span>首开 '+Preflop.rangePercent(pos)+'%</span></div>'+
+    modal('翻前首开范围','<p><b>'+count+' 人桌 · '+(count>6?'翻前估算':'翻前范围表')+'</b>　前面所有人都弃牌后，你在各位置的加注频率。大盲此时直接收池。</p>'+
+      '<div class="choices range-choices">'+openers.map(p=>'<button data-do="ranges" data-id="'+p+'" class="'+(p===pos?'on':'')+'">'+p+'</button>').join('')+'</div>'+
+      '<div class="table-title"><b>'+pos+' 加到 '+amount(Preflop.size(pos,count))+'</b><span>首开 '+Preflop.rangePercent(pos,count)+'%</span></div>'+
       '<div class="matrix">'+cells+'</div><div id="cell-note" class="tip-note">点选手牌查看频率。s 表示同花，o 表示不同花，对角线为对子。</div>'+
-      '<p class="muted">6 人桌 · 标准买入 '+amount(100)+' · 无抽水　<button class="source" data-do="about">数据来源 '+icon('ChevronRight')+'</button></p>',true);
+      '<p class="muted">标准买入 '+amount(100)+' · 无抽水　<button class="source" data-do="about">数据来源 '+icon('ChevronRight')+'</button></p>',true);
   }
   function history(r=hand) {
     const state=r.state;
@@ -3318,7 +3554,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const rows=hands.map(({record:r,main,total,status,review})=>{
       const p=r.state.players.find(x=>x.pos===r.state.hero);
       return '<button class="record" data-do="review" data-id="'+r.id+'" data-review="'+review+'">'+mini(p.cards)+
-        '<span class="record-info"><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+'</small></span>'+
+        '<span class="record-info"><b>第 '+r.id+' 手 · '+p.pos+'</b><small>'+modeTitle(r)+' · '+r.state.players.length+' 人</small></span>'+
         '<span class="record-grade" data-status="'+status+'">'+
         (total?'<b>主策略 '+main+'/'+total+'</b>':'')+'<small>'+gradeLabels[status]+'</small></span>'+
         '<b class="record-net">'+receiptNet(r)+'</b>'+icon('ChevronRight')+'</button>';
@@ -3355,7 +3591,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const visible=state.result.showdown?state.players.filter(o=>o!==p&&!o.folded).map(o=>'<div class="row showdown">'+mini(o.cards)+o.pos+' · '+Poker.describe(state.result.scores[o.pos])+'</div>').join(''):'';
     modal('第 '+r.id+' 手复盘','<div class="row showdown">'+mini(p.cards)+hero+' · 你　'+receiptNet(r)+'</div>'+
       visible+(r.receipt?'<p>'+modeTitle(r)+' · 盲注 '+Lobby.blinds(room(r))+'。开局 '+amount(p.initial,r)+'，结束 '+amount(p.stack,r)+'，结算后总资金 '+Lobby.fmt(r.receipt.balance)+'。</p>':'')+
-      '<p>'+summary(state)+'。EV 以当时的决策点为起点，策略只适用于对应模型。</p>'+
+      '<p>'+state.players.length+' 人桌 · '+summary(state)+'。EV 以当时的决策点为起点，策略只适用于对应模型。</p>'+
       (decisions||'<p>本手没有需要你作出的决策。</p>')+
       '<details><summary>全部行动</summary>'+history(r)+'</details><div class="foot"><button data-do="archive" '+(id?'data-id="back" ':'')+'class="bordered">训练记录</button>'+
       (state!==s?'<button class="large primary" data-do="close">回到牌桌</button>':
@@ -3382,7 +3618,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
   const commands={
     clock:()=>TableClock.open(modal,myTurn()?hand.turnSecond:null,prefs.show?hints:null,Poker.legal(s).call,label),
     train:()=>{if(dialog.open)dialog.close();if(document.body.classList.contains('focus'))focus()},
-    lobby,seat:i=>seat(Number(i)),rules:()=>Lobby.rules(modal,icon),
+    lobby,players:choosePlayers,seat:i=>seat(Number(i)),rules:()=>Lobby.rules(modal,icon),
     opponent:opponents,
     styles:()=>{
       prefs.styles=!prefs.styles;
@@ -3394,7 +3630,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     mode:modes,spots,river:i=>deal('river',Number(i)),deal:mode=>deal(mode),next:()=>deal(),move:play,
     toggle,close:()=>dialog.close(),ranges,about,settings,guide,archive:id=>archive(id==='back'),'review-only':filterArchive,review,expand:focus,
     history:()=>modal('本手行动记录',history()),
-    profile:()=>modal('选择头像','<div class="avatars">'+Array.from({length:6},(_,i)=>'<button data-do="avatar" aria-label="头像 '+(i+1)+'" data-id="'+i+'" class="'+(i===prefs.avatar?'on':'')+'">'+avatar(i)+'</button>').join('')+'</div>'),
+    profile:()=>modal('选择头像','<div class="avatars">'+Array.from({length:8},(_,i)=>'<button data-do="avatar" aria-label="头像 '+(i+1)+'" data-id="'+i+'" class="'+(i===prefs.avatar?'on':'')+'">'+avatar(i)+'</button>').join('')+'</div>'),
     avatar:i=>{prefs.avatar=Number(i);dialog.close();render()},
     sound:()=>{prefs.sound=!prefs.sound;setPrefs();cue(true);toast(prefs.sound?'声音已开启':'声音已关闭')},
     fill:v=>{updateSize(Number(v));toast('已填入 '+amount(size)+'，等待确认')},
