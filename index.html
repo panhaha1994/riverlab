@@ -2271,6 +2271,26 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     return advice.actions.find(a => (pick -= a.freq) < 0) || advice.actions.at(-1);
   }
 
+  function evaluate({move, advice}) {
+    const {actions} = advice;
+    const same = actions.filter(a => a.type === move.type && a.freq > 0);
+    if (!same.length) return '值得复盘';
+    if (move.type === 'raise') {
+      // Grade the street total in whole chips, including both 5% boundaries.
+      // Use the highest frequency shown in the coach, including tied sizes.
+      const highest = Math.max(...actions.map(a => a.freq));
+      const actual = Math.round(move.to * 100);
+      const matches = same.some(a => {
+        const target = Math.round(a.to * 100);
+        return a.freq === highest && target > 0 && Math.abs(actual - target) * 100 <= target * 5;
+      });
+      if (matches) return '符合主策略';
+    }
+    const match = same.find(a => a.to == null || Math.abs(a.to - move.to) < .02);
+    if (!match) return '不同下注尺度';
+    return match.freq >= 50 ? '符合主策略' : '符合混合策略';
+  }
+
   function create(mode, pos, index) {
     if (mode==='full') return Poker.create({hero:pos});
     if (mode==='flop') {
@@ -2303,7 +2323,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     for (const a of steps) Poker.act(s,...a);
     return s;
   }
-  globalThis.Trainer = Object.freeze({seats,range,handInfo,outcomes,advise,select,create});
+  globalThis.Trainer = Object.freeze({seats,range,handInfo,outcomes,advise,select,evaluate,create});
 })();
 
 </script>
@@ -2811,7 +2831,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
       html='<div class="quiet">'+icon('EyeOff')+'<h3>指引已隐藏</h3><p>独立完成决策，牌局结束后可复盘</p><button data-do="toggle" class="bordered">显示指引</button></div>';
     } else if (s.done) {
       const last=hand.decisions.at(-1);
-      html=last?'<div class="tip-title">最后一次决策 · '+streetNames[last.street]+'</div><div class="recommend">'+evaluation(last)+'</div>'+
+      html=last?'<div class="tip-title">最后一次决策 · '+streetNames[last.street]+'</div><div class="recommend">'+Trainer.evaluate(last)+'</div>'+
         strategy(last.advice)+'<div class="tip-note">'+reason(last.advice)+'</div>':
         '<div class="quiet">'+icon('CircleCheck')+'<h3>本手无需决策</h3><p>可以开始下一手</p></div>';
     } else if (!hints) {
@@ -2845,13 +2865,6 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const list=$('.scroll-log');
     list.scrollTop=list.scrollHeight;
   }
-  function evaluation(d) {
-    const a=d.advice.actions.find(a=>a.type===d.move.type && (!a.to || Math.abs(a.to-d.move.to)<.02));
-    if (!a && d.move.to && d.advice.actions.some(x=>x.type===d.move.type&&x.freq)) return '不同下注尺度';
-    if (a?.freq>0) return a.freq>=50?'符合主策略':'符合混合策略';
-    return '值得复盘';
-  }
-
   function raiseBounds() {
     const l=Poker.legal(s);
     if (hand.index!=null) {
@@ -3069,6 +3082,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     modal('学习指南','<h3>从小额桌开始</h3><p>每手随机发牌，按大小盲顺序轮换位置。所有金额均为模拟资金，桌上筹码会带到下一手。达到本桌的手数、赢牌和累计净利要求后，可以在牌桌大厅换桌。</p>'+
       link('rules','现金桌规则','买入、补齐、离桌与升桌条件')+
       '<h3>先做决定，再检查理由</h3><p>先关掉 GTO 指引，判断范围与价格，再独立行动。每手结束后点「本手复盘」，对照当时的建议，逐轮检查思路。输赢受发牌影响，不能单凭结果评价决策。</p>'+
+      '<p>主策略建议加注时，实际加注到的总额与建议值相差不超过 5% 就算符合主策略。例如建议加注到 ¥20，合法范围内的 ¥19 到 ¥21 都算正确，含两端。牌局仍按实际金额结算。</p>'+
       '<h3>怎样理解 GTO</h3><p>博弈论最优策略的目标是降低对手利用你固定打法获利的空间。它会让同一手牌以一定的比例采取不同行动。跟注 70% 表示相同情境下，约七成时候跟注。胜率另算。</p>'+
       '<p>出现混合策略时，点击「按频率抽取」，系统会从 1 到 100 随机取一个数，按图中自上而下的频率分配行动。若第一行跟注占 70%，第二行加注占 30%，抽到 71 就练习加注。每次决策只抽一次。</p>'+
       '<h3>看秒针练习</h3><p>点顶部钟表看轮到你时的秒数。比如跟注 71%、加注 29% 时，00 到 42 秒对应跟注，43 到 59 秒对应加注。记录的秒数保持不变。隐藏指引后只保留钟表和秒数，不显示行动。</p>'+
@@ -3117,7 +3131,7 @@ globalThis.icons={"Spade":"<path d=\"M12 18v4\"/><path d=\"M2 14.499a5.5 5.5 0 0
     const r=id?records.find(r=>r.id===Number(id)):hand;
     const state=r.state,hero=state.hero,p=state.players.find(x=>x.pos===hero);
     const decisions=r.decisions.map((d,i)=>'<section class="decision"><div class="table-title"><b>'+streetNames[d.street]+' · 底池 '+amount(d.pot,r)+
-      '</b>'+mini(d.board)+'</div><p>你选择了'+label(d.move,d.call,r)+'　<b>'+evaluation(d)+'</b></p>'+
+      '</b>'+mini(d.board)+'</div><p>你选择了'+label(d.move,d.call,r)+'　<b>'+Trainer.evaluate(d)+'</b></p>'+
       '<div class="muted">'+d.advice.source+(d.hidden?' · 已隐藏指引':' · 开启指引')+
       (Number.isInteger(d.turnSecond)?' · 秒针 '+String(d.turnSecond).padStart(2,'0'):'')+'</div>'+strategy(d.advice,true,false,r)+
       '<div class="tip-note">'+reason(d.advice,r)+'</div></section>').join('');
